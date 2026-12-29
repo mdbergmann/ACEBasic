@@ -5,7 +5,8 @@ REM #using ace:submods/testkit/testkit.o
 ** test_maggie.b - Maggie 3D (maggie.library) binding test
 **
 ** Part 1 runs everywhere: checks the vertex struct layouts that
-** maggie.library expects (sizes, offsets, IEEE 754 SINGLEs).
+** maggie.library expects (sizes, offsets, IEEE 754 SINGLEs) and the
+** matrix helpers.
 **
 ** Part 2 needs maggie.library (Vampire): opens the library and
 ** allocates, uploads and frees a vertex buffer, an index buffer and a
@@ -22,6 +23,9 @@ DECLARE FUNCTION CloseLibrary( ADDRESS libBase ) LIBRARY exec
 
 DECLARE STRUCT MaggieVertex *vp
 DECLARE STRUCT MaggieSpriteVertex *sp
+DECLARE STRUCT MagMat4 ma
+DECLARE STRUCT MagMat4 mb
+DECLARE STRUCT MagMat4 mc
 
 ADDRESS vtxMem, sprMem, idxMem, texMem, zbuf, libBase, p
 ADDRESS lightAddr
@@ -79,6 +83,68 @@ idxMem = ALLOC(6)
 FOR i% = 0 TO 2
   POKEW idxMem + i% * 2, i%
 NEXT
+
+{* --- Matrix helpers (no library needed) --- *}
+PRINT "T1b: matrix helpers"
+
+TkAssertEq&(SIZEOF(MagMat4), 64, "SIZEOF(MagMat4) = 64")
+
+MagMatIdentity(ma)
+TkAssertEqFloat(ma->m00, 1.0, "identity m00")
+TkAssertEqFloat(ma->m11, 1.0, "identity m11")
+TkAssertEqFloat(ma->m01, 0.0, "identity m01")
+TkAssertEqFloat(ma->m33, 1.0, "identity m33")
+
+MagMatTranslate(ma, 1.0, 2.0, 3.0)
+TkAssertEqFloat(ma->m30, 1.0, "translate m30 = x")
+TkAssertEqFloat(ma->m31, 2.0, "translate m31 = y")
+TkAssertEqFloat(ma->m32, 3.0, "translate m32 = z")
+TkAssertEq&(PEEKL(ma + 56), &H40400000, "m32 is at byte 56")
+
+{* 90 degrees *}
+MagMatRotateX(mb, 1.5707963)
+TkAssertEqFloat(mb->m11, 0.0, "rotateX m11 = cos")
+TkAssertEqFloat(mb->m12, 1.0, "rotateX m12 = sin")
+TkAssertEqFloat(mb->m21, -1.0, "rotateX m21 = -sin")
+MagMatRotateY(mb, 1.5707963)
+TkAssertEqFloat(mb->m02, -1.0, "rotateY m02 = -sin")
+TkAssertEqFloat(mb->m20, 1.0, "rotateY m20 = sin")
+MagMatRotateZ(mb, 1.5707963)
+TkAssertEqFloat(mb->m01, -1.0, "rotateZ m01 = -sin")
+TkAssertEqFloat(mb->m10, 1.0, "rotateZ m10 = sin")
+
+{* 90 degree field of view: w = 1 *}
+MagMatPerspective(mb, 90.0, 0.5, 1.0, 11.0)
+TkAssertEqFloat(mb->m00, 1.0, "perspective m00 = w")
+TkAssertEqFloat(mb->m11, 2.0, "perspective m11 = w / aspect")
+TkAssertEqFloat(mb->m22, 1.1, "perspective m22")
+TkAssertEqFloat(mb->m32, -1.1, "perspective m32")
+TkAssertEqFloat(mb->m23, 1.0, "perspective m23")
+TkAssertEqFloat(mb->m33, 0.0, "perspective m33")
+
+{* translate(1,2,3) * translate(10,20,30) = translate(11,22,33) *}
+MagMatTranslate(ma, 1.0, 2.0, 3.0)
+MagMatTranslate(mb, 10.0, 20.0, 30.0)
+MagMatMul(mc, ma, mb)
+TkAssertEqFloat(mc->m30, 11.0, "mul: translations add (x)")
+TkAssertEqFloat(mc->m32, 33.0, "mul: translations add (z)")
+TkAssertEqFloat(mc->m00, 1.0, "mul: diagonal stays 1")
+
+{* MagMatMul(res, a, b) applies b first, then a.
+   Rotate by 90 degrees around y, then move 5 along z: *}
+MagMatRotateY(ma, 1.5707963)
+MagMatTranslate(mb, 0.0, 0.0, 5.0)
+MagMatMul(mc, mb, ma)
+TkAssertEqFloat(mc->m02, -1.0, "mul rotate, move: rotation kept")
+TkAssertEqFloat(mc->m32, 5.0, "mul rotate, move: z = 5")
+TkAssertEqFloat(mc->m30, 0.0, "mul rotate, move: x = 0")
+
+{* Move first, then rotate: the offset is rotated from z to x.
+   The result may be one of the operands. *}
+MagMatMul(ma, ma, mb)
+TkAssertEqFloat(ma->m02, -1.0, "mul move, rotate: rotation kept")
+TkAssertEqFloat(ma->m30, 5.0, "mul move, rotate: x = 5")
+TkAssertEqFloat(ma->m32, 0.0, "mul move, rotate: z = 0")
 
 {* --- Part 2: library calls --- *}
 PRINT "T2: maggie.library"

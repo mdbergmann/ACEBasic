@@ -11,11 +11,35 @@
 ** wrapper and MagClose at the end. A wrapper called without an open
 ** library does nothing.
 **
+** It also provides 4x4 matrix helpers (MagMat...) for the world, view
+** and perspective matrices.
+**
 ** Requires: maggie.library, a CPU with FPU (Vampire 68080).
 **
 ** Each wrapper passes its parameters through module-level variables
 ** (BSS names _modv__MAG*), so the wrappers are not reentrant.
 *}
+
+{ ============== Types ============== }
+
+STRUCT MagMat4
+  SINGLE m00
+  SINGLE m01
+  SINGLE m02
+  SINGLE m03
+  SINGLE m10
+  SINGLE m11
+  SINGLE m12
+  SINGLE m13
+  SINGLE m20
+  SINGLE m21
+  SINGLE m22
+  SINGLE m23
+  SINGLE m30
+  SINGLE m31
+  SINGLE m32
+  SINGLE m33
+END STRUCT
 
 { ============== Module state ============== }
 
@@ -314,4 +338,124 @@ SUB magDrawSpritesUP(ADDRESS vtx, LONGINT nSprites, SINGLE spriteSize) EXTERNAL
     jsr     -312(a6)
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
+END SUB
+
+{ ============== Matrix helpers ============== }
+
+{* A matrix is 16 SINGLEs, row i column j at index i*4+j: a
+   DECLARE STRUCT MagMat4 variable, or the address of a 16 element
+   SINGLE array. These follow maggie.library's maggie_vec.h, so the
+   results are what magSetWorldMatrix and friends expect. They need no
+   MagOpen. *}
+
+SUB MagMatIdentity(ADDRESS res) EXTERNAL
+  DECLARE STRUCT MagMat4 *r
+  r = res
+  r->m00 = 1.0 : r->m01 = 0.0 : r->m02 = 0.0 : r->m03 = 0.0
+  r->m10 = 0.0 : r->m11 = 1.0 : r->m12 = 0.0 : r->m13 = 0.0
+  r->m20 = 0.0 : r->m21 = 0.0 : r->m22 = 1.0 : r->m23 = 0.0
+  r->m30 = 0.0 : r->m31 = 0.0 : r->m32 = 0.0 : r->m33 = 1.0
+END SUB
+
+{* Angles are in radians. *}
+SUB MagMatRotateX(ADDRESS res, SINGLE angle) EXTERNAL
+  DECLARE STRUCT MagMat4 *r
+  SINGLE s, c
+  r = res
+  s = SIN(angle) : c = COS(angle)
+  r->m00 = 1.0 : r->m01 = 0.0 : r->m02 = 0.0 : r->m03 = 0.0
+  r->m10 = 0.0 : r->m11 = 1.0 : r->m12 = 0.0 : r->m13 = 0.0
+  r->m20 = 0.0 : r->m21 = 0.0 : r->m22 = 1.0 : r->m23 = 0.0
+  r->m30 = 0.0 : r->m31 = 0.0 : r->m32 = 0.0 : r->m33 = 1.0
+  r->m11 = c : r->m12 = s
+  r->m21 = -s : r->m22 = c
+END SUB
+
+SUB MagMatRotateY(ADDRESS res, SINGLE angle) EXTERNAL
+  DECLARE STRUCT MagMat4 *r
+  SINGLE s, c
+  r = res
+  s = SIN(angle) : c = COS(angle)
+  r->m00 = 1.0 : r->m01 = 0.0 : r->m02 = 0.0 : r->m03 = 0.0
+  r->m10 = 0.0 : r->m11 = 1.0 : r->m12 = 0.0 : r->m13 = 0.0
+  r->m20 = 0.0 : r->m21 = 0.0 : r->m22 = 1.0 : r->m23 = 0.0
+  r->m30 = 0.0 : r->m31 = 0.0 : r->m32 = 0.0 : r->m33 = 1.0
+  r->m00 = c : r->m02 = -s
+  r->m20 = s : r->m22 = c
+END SUB
+
+SUB MagMatRotateZ(ADDRESS res, SINGLE angle) EXTERNAL
+  DECLARE STRUCT MagMat4 *r
+  SINGLE s, c
+  r = res
+  s = SIN(angle) : c = COS(angle)
+  r->m00 = 1.0 : r->m01 = 0.0 : r->m02 = 0.0 : r->m03 = 0.0
+  r->m10 = 0.0 : r->m11 = 1.0 : r->m12 = 0.0 : r->m13 = 0.0
+  r->m20 = 0.0 : r->m21 = 0.0 : r->m22 = 1.0 : r->m23 = 0.0
+  r->m30 = 0.0 : r->m31 = 0.0 : r->m32 = 0.0 : r->m33 = 1.0
+  r->m00 = c : r->m01 = -s
+  r->m10 = s : r->m11 = c
+END SUB
+
+SUB MagMatTranslate(ADDRESS res, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+  DECLARE STRUCT MagMat4 *r
+  r = res
+  r->m00 = 1.0 : r->m01 = 0.0 : r->m02 = 0.0 : r->m03 = 0.0
+  r->m10 = 0.0 : r->m11 = 1.0 : r->m12 = 0.0 : r->m13 = 0.0
+  r->m20 = 0.0 : r->m21 = 0.0 : r->m22 = 1.0 : r->m23 = 0.0
+  r->m30 = 0.0 : r->m31 = 0.0 : r->m32 = 0.0 : r->m33 = 1.0
+  r->m30 = x : r->m31 = y : r->m32 = z
+END SUB
+
+{* fov is the horizontal field of view in degrees, aspect is
+   height / width of the render target. The library uses a 16 bit
+   w-buffer, so keep zNear and zFar tight when depth buffering. *}
+SUB MagMatPerspective(ADDRESS res, SINGLE fov, SINGLE aspect, ~
+                      SINGLE zNear, SINGLE zFar) EXTERNAL
+  DECLARE STRUCT MagMat4 *r
+  SINGLE half, w
+  r = res
+  half = fov * 0.5 * 3.1415927 / 180.0
+  w = COS(half) / SIN(half)
+  r->m00 = 1.0 : r->m01 = 0.0 : r->m02 = 0.0 : r->m03 = 0.0
+  r->m10 = 0.0 : r->m11 = 1.0 : r->m12 = 0.0 : r->m13 = 0.0
+  r->m20 = 0.0 : r->m21 = 0.0 : r->m22 = 1.0 : r->m23 = 0.0
+  r->m30 = 0.0 : r->m31 = 0.0 : r->m32 = 0.0 : r->m33 = 1.0
+  r->m00 = w
+  r->m11 = w / aspect
+  r->m22 = zFar / (zFar - zNear)
+  r->m32 = -zNear * zFar / (zFar - zNear)
+  r->m23 = 1.0
+  r->m33 = 0.0
+END SUB
+
+{* Combines two transforms: res applies mb first, then ma.
+   res may be ma or mb. *}
+SUB MagMatMul(ADDRESS res, ADDRESS ma, ADDRESS mb) EXTERNAL
+  DECLARE STRUCT MagMat4 *r
+  DECLARE STRUCT MagMat4 *a
+  DECLARE STRUCT MagMat4 *b
+  DECLARE STRUCT MagMat4 t
+  a = ma : b = mb
+  t->m00 = a->m00 * b->m00 + a->m10 * b->m01 + a->m20 * b->m02 + a->m30 * b->m03
+  t->m01 = a->m01 * b->m00 + a->m11 * b->m01 + a->m21 * b->m02 + a->m31 * b->m03
+  t->m02 = a->m02 * b->m00 + a->m12 * b->m01 + a->m22 * b->m02 + a->m32 * b->m03
+  t->m03 = a->m03 * b->m00 + a->m13 * b->m01 + a->m23 * b->m02 + a->m33 * b->m03
+  t->m10 = a->m00 * b->m10 + a->m10 * b->m11 + a->m20 * b->m12 + a->m30 * b->m13
+  t->m11 = a->m01 * b->m10 + a->m11 * b->m11 + a->m21 * b->m12 + a->m31 * b->m13
+  t->m12 = a->m02 * b->m10 + a->m12 * b->m11 + a->m22 * b->m12 + a->m32 * b->m13
+  t->m13 = a->m03 * b->m10 + a->m13 * b->m11 + a->m23 * b->m12 + a->m33 * b->m13
+  t->m20 = a->m00 * b->m20 + a->m10 * b->m21 + a->m20 * b->m22 + a->m30 * b->m23
+  t->m21 = a->m01 * b->m20 + a->m11 * b->m21 + a->m21 * b->m22 + a->m31 * b->m23
+  t->m22 = a->m02 * b->m20 + a->m12 * b->m21 + a->m22 * b->m22 + a->m32 * b->m23
+  t->m23 = a->m03 * b->m20 + a->m13 * b->m21 + a->m23 * b->m22 + a->m33 * b->m23
+  t->m30 = a->m00 * b->m30 + a->m10 * b->m31 + a->m20 * b->m32 + a->m30 * b->m33
+  t->m31 = a->m01 * b->m30 + a->m11 * b->m31 + a->m21 * b->m32 + a->m31 * b->m33
+  t->m32 = a->m02 * b->m30 + a->m12 * b->m31 + a->m22 * b->m32 + a->m32 * b->m33
+  t->m33 = a->m03 * b->m30 + a->m13 * b->m31 + a->m23 * b->m32 + a->m33 * b->m33
+  r = res
+  r->m00 = t->m00 : r->m01 = t->m01 : r->m02 = t->m02 : r->m03 = t->m03
+  r->m10 = t->m10 : r->m11 = t->m11 : r->m12 = t->m12 : r->m13 = t->m13
+  r->m20 = t->m20 : r->m21 = t->m21 : r->m22 = t->m22 : r->m23 = t->m23
+  r->m30 = t->m30 : r->m31 = t->m31 : r->m32 = t->m32 : r->m33 = t->m33
 END SUB

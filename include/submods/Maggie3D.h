@@ -140,6 +140,27 @@ STRUCT MaggieSpriteVertex
   LONGINT colour
 END STRUCT
 
+{* 4x4 matrix, 64 bytes: row i, column j is member m<i><j>. Pass a
+   DECLARE STRUCT MagMat4 variable itself where an ADDRESS is wanted. *}
+STRUCT MagMat4
+  SINGLE m00
+  SINGLE m01
+  SINGLE m02
+  SINGLE m03
+  SINGLE m10
+  SINGLE m11
+  SINGLE m12
+  SINGLE m13
+  SINGLE m20
+  SINGLE m21
+  SINGLE m22
+  SINGLE m23
+  SINGLE m30
+  SINGLE m31
+  SINGLE m32
+  SINGLE m33
+END STRUCT
+
 {* --- Screen and drawing setup --- *}
 DECLARE FUNCTION magSetScreenMemory( ADDRESS pixels, LONGINT xres, LONGINT yres ) LIBRARY maggie
 DECLARE FUNCTION magSetTexture( LONGINT unit, LONGINT txtr ) LIBRARY maggie
@@ -213,6 +234,19 @@ DECLARE FUNCTION magSetLightType( LONGINT light, LONGINT lightType ) LIBRARY mag
 DECLARE FUNCTION magSetLightColour( LONGINT light, LONGINT colour ) LIBRARY maggie
 
 {* --- maggie module (submods/maggie/maggie.o) --- *}
+
+{* Matrix helpers, after maggie.library's maggie_vec.h. They need no
+   MagOpen, but ACE 3.0.1 or later. Angles in radians. MagMatPerspective: fov is the horizontal
+   field of view in degrees, aspect is height / width of the target.
+   MagMatMul: res applies mb first, then ma; res may be ma or mb. *}
+DECLARE SUB MagMatIdentity(ADDRESS res) EXTERNAL
+DECLARE SUB MagMatRotateX(ADDRESS res, SINGLE angle) EXTERNAL
+DECLARE SUB MagMatRotateY(ADDRESS res, SINGLE angle) EXTERNAL
+DECLARE SUB MagMatRotateZ(ADDRESS res, SINGLE angle) EXTERNAL
+DECLARE SUB MagMatTranslate(ADDRESS res, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+DECLARE SUB MagMatPerspective(ADDRESS res, SINGLE fov, SINGLE aspect, ~
+                              SINGLE zNear, SINGLE zFar) EXTERNAL
+DECLARE SUB MagMatMul(ADDRESS res, ADDRESS ma, ADDRESS mb) EXTERNAL
 
 {* Opens maggie.library for the SUBs below. Returns -1, or 0 if the
    library is not available. *}

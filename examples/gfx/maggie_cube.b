@@ -44,11 +44,15 @@ DECLARE STRUCT MaggieSpriteVertex *sp
 
 ADDRESS frameMem, vtxMem, sprMem, texMem, win, rp, p
 LONGINT maxFrames, frame, borderLeft, borderTop, tx, ty
-SHORTINT vBuf%, iBuf%, tex%, i%, j%, k%, running%
-SINGLE xAngle, yAngle, s, c, sum, t0, t1, fov, w, fx
+SHORTINT vBuf%, iBuf%, tex%, i%, running%
+SINGLE xAngle, yAngle, t0, t1, fx
 
-{* 4x4 matrices, 16 SINGLEs each, row i column j at index i*4+j *}
-DIM world!(15), view!(15), proj!(15), xRot!(15), yRot!(15), ident!(15)
+DECLARE STRUCT MagMat4 world
+DECLARE STRUCT MagMat4 view
+DECLARE STRUCT MagMat4 proj
+DECLARE STRUCT MagMat4 xRot
+DECLARE STRUCT MagMat4 yRot
+DECLARE STRUCT MagMat4 ident
 DIM idx%(28)
 
 {* --- Cube: 6 faces, 4 vertices each: x,y,z, nx,ny,nz, u,v --- *}
@@ -148,25 +152,13 @@ tex% = magAllocateTexture(TEXLOG2)
 magUploadTexture(tex%, TEXLOG2, texMem, MAG_TEXFMT_RGB)
 
 {* --- Static matrices --- *}
-FOR i% = 0 TO 15
-  view!(i%) = 0.0 : proj!(i%) = 0.0 : xRot!(i%) = 0.0 : yRot!(i%) = 0.0
-  ident!(i%) = 0.0
-NEXT
-FOR i% = 0 TO 15 STEP 5
-  view!(i%) = 1.0 : xRot!(i%) = 1.0 : yRot!(i%) = 1.0 : ident!(i%) = 1.0
-NEXT
+MagMatIdentity(ident)
 
-{* view: translate the cube 4 units into the screen *}
-view!(14) = 4.0
+{* view: move the cube 4 units into the screen *}
+MagMatTranslate(view, 0.0, 0.0, 4.0)
 
-{* perspective: 60 degrees, aspect = height / width, near 0.1, far 50 *}
-fov = 60.0 * 0.5 * 3.1415927 / 180.0
-w = COS(fov) / SIN(fov)
-proj!(0)  = w
-proj!(5)  = w / (CSNG(YRES) / CSNG(XRES))
-proj!(10) = 50.0 / (50.0 - 0.1)
-proj!(14) = -0.1 * 50.0 / (50.0 - 0.1)
-proj!(11) = 1.0
+{* 60 degrees field of view, aspect = height / width, near 0.1, far 50 *}
+MagMatPerspective(proj, 60.0, CSNG(YRES) / CSNG(XRES), 0.1, 50.0)
 
 {* --- Window and frame buffer --- *}
 frameMem = ALLOC(CLNG(XRES) * CLNG(YRES) * 4&)
@@ -184,20 +176,10 @@ running% = -1
 t0 = TIMER
 
 WHILE running%
-  {* world = xRot * yRot *}
-  s = SIN(xAngle) : c = COS(xAngle)
-  xRot!(5) = c : xRot!(6) = s : xRot!(9) = -s : xRot!(10) = c
-  s = SIN(yAngle) : c = COS(yAngle)
-  yRot!(0) = c : yRot!(2) = -s : yRot!(8) = s : yRot!(10) = c
-  FOR i% = 0 TO 3
-    FOR j% = 0 TO 3
-      sum = 0.0
-      FOR k% = 0 TO 3
-        sum = sum + xRot!(k% * 4 + j%) * yRot!(i% * 4 + k%)
-      NEXT
-      world!(i% * 4 + j%) = sum
-    NEXT
-  NEXT
+  {* world: rotate around y first, then around x *}
+  MagMatRotateX(xRot, xAngle)
+  MagMatRotateY(yRot, yAngle)
+  MagMatMul(world, xRot, yRot)
 
   magBeginScene
   magSetDrawMode(MAG_DRAWMODE_32BIT OR MAG_DRAWMODE_BILINEAR OR MAG_DRAWMODE_LIGHTING)
@@ -206,9 +188,9 @@ WHILE running%
   magClearColour(&H00203050)
   magClear(MAG_CLEAR_COLOUR)
 
-  magSetWorldMatrix(VARPTR(world!(0)))
-  magSetViewMatrix(VARPTR(view!(0)))
-  magSetPerspectiveMatrix(VARPTR(proj!(0)))
+  magSetWorldMatrix(world)
+  magSetViewMatrix(view)
+  magSetPerspectiveMatrix(proj)
 
   {* One point light in front of the cube, plus a little ambient *}
   magSetLightPosition(0, 0.0, 0.0, -10.0)
@@ -226,7 +208,7 @@ WHILE running%
 
   {* Immediate mode: one triangle in the corner, not rotating.
      Negative y is up. Triangles are culled by winding order. *}
-  magSetWorldMatrix(VARPTR(ident!(0)))
+  magSetWorldMatrix(ident)
   magBegin
   magColour(&H00FFFFFF)
   magNormal(0.0, 0.0, -1.0)

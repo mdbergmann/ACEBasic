@@ -455,7 +455,7 @@ Direct hardware access to the Vampire SAGA 16-bit audio chip. Supports 16 audio 
 
 ### Maggie 3D Submodule (`submods/maggie/`)
 
-Binding for `maggie.library`, the 3D library for the Vampire's Maggie texture mapping unit: perspective-correct textured triangles and polygons, lighting, sprites, vertex/index buffers. A bmap covers the 43 functions with data/address register parameters; the module adds SUBs for the 10 functions that take parameters in FPU registers. See `examples/gfx/maggie_cube.b`.
+Binding for `maggie.library`, the 3D library for the Vampire's Maggie texture mapping unit: perspective-correct textured triangles and polygons, lighting, sprites, vertex/index buffers. A bmap covers the 43 functions with data/address register parameters; the module adds SUBs for the 10 functions that take parameters in FPU registers, plus 4x4 matrix helpers. See `submods/maggie/README.txt` and the examples `examples/gfx/maggie_cube.b` and `examples/gfx/maggie_depth.b`.
 
 ### Other Submodules
 

@@ -1,6 +1,32 @@
                                   CHANGELOG
                                   =========
 
+Unreleased
+----------
+
+New Features:
+
+  - Maggie 3D Submodule (submods/maggie/): binding for maggie.library,
+    the 3D library for the Vampire's Maggie texture mapping unit
+    (textured triangles and polygons, lighting, sprites, vertex and
+    index buffers, depth buffer). All 53 library functions are
+    callable: 43 through bmaps/maggie.bmap, and the 10 that take
+    parameters in FPU registers through SUBs in the maggie.o module.
+    The module also has 4x4 matrix helpers (MagMatIdentity,
+    MagMatRotateX/Y/Z, MagMatTranslate, MagMatPerspective, MagMatMul).
+    Header: include/submods/Maggie3D.h. See submods/maggie/README.txt.
+
+  - Maggie 3D examples: examples/gfx/maggie_cube.b (textured, lit cube,
+    immediate mode, sprites) and examples/gfx/maggie_depth.b (two
+    intersecting cubes with the depth buffer). Both render off-screen
+    and copy to a window on the Workbench screen.
+
+  - utils/fd2bmap/fd2bmap.rb: host-side fd2bmap in Ruby. Unlike the
+    Amiga version it skips functions with FPU register parameters
+    instead of stopping at them.
+
+------------------------------------------------------------------------------
+
 v3.0.1 (2026-04-30)
 -------------------
 

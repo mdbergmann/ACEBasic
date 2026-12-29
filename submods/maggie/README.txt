@@ -8,25 +8,37 @@ library).
   https://github.com/RMortenB/MaggieLibrary
 
 
+Files
+-----
+
+  bmaps/maggie.bmap            43 functions (d/a register parameters)
+  include/submods/Maggie3D.h   constants, structs, declarations
+  submods/maggie/maggie.b      module: MagOpen/MagClose, SUBs for the
+                               10 functions with FPU register
+                               parameters, matrix helpers
+  submods/maggie/maggie.o      the compiled module
+  submods/maggie/test_maggie.b test, draws nothing
+  examples/gfx/maggie_cube.b   cube, immediate mode, sprites
+  examples/gfx/maggie_depth.b  two intersecting cubes, depth buffer
+
+All 53 library functions are callable.
+
+Requires ACE 3.0.1 or later: the matrix helpers use SIN and COS inside
+the module, and a program built with ACE 3.0.0 hangs in them unless it
+uses trigonometry itself.
+
+
 Status
 ------
 
-All three steps of specs/maggie-3d-submod.txt. All 53 library functions
-are callable.
-
-  bmaps/maggie.bmap            43 functions (d/a register parameters)
-  include/submods/Maggie3D.h   constants, vertex structs, declarations
-  submods/maggie/maggie.b      module: MagOpen/MagClose and SUBs for the
-                               10 functions with FPU register parameters
-  submods/maggie/test_maggie.b test, draws nothing
-  examples/gfx/maggie_cube.b   demo: cube, immediate mode, sprites
-
 Tested on a Vampire V4 FireBird with maggie.library 1.30 (the version
-shipped in SAGADriver 3.4): test_maggie passes with 27 assertions, and
-maggie_cube runs at about 140 frames per second in a 320x240 window.
+shipped in SAGADriver 3.4) and ACE 3.0.1: test_maggie passes with 58
+assertions. In a 320x240 window maggie_cube runs at about 140 frames
+per second and maggie_depth at about 110.
 
-Not run yet: depth buffer, 16 bit targets, magScissor, the UP draw
-calls, the single attribute uploads, mipmaps and blend modes.
+Not run yet: 16 bit targets, magScissor, the UP triangle and polygon
+calls, magDrawSprites, magTexCoord3, the single attribute uploads,
+mipmaps and blend modes.
 
 
 Known issues with maggie.library 1.30
@@ -81,6 +93,39 @@ Two opens are needed because there are two kinds of call:
     magDrawSprites, magDrawSpritesUP). It returns 0 if the library is
     missing, so call it first as the availability check. A SUB called
     without MagOpen does nothing.
+
+Matrices
+--------
+
+magSetWorldMatrix, magSetViewMatrix and magSetPerspectiveMatrix take
+the address of 16 SINGLEs. The module has helpers that fill them:
+
+  DECLARE STRUCT MagMat4 world
+  DECLARE STRUCT MagMat4 rot
+  DECLARE STRUCT MagMat4 move
+  DECLARE STRUCT MagMat4 proj
+
+  MagMatRotateY(rot, angle)                 ' radians
+  MagMatTranslate(move, 0.0, 0.0, 4.0)
+  MagMatMul(world, move, rot)               ' rotate, then move
+  MagMatPerspective(proj, 60.0, 240.0 / 320.0, 0.1, 50.0)
+  magSetWorldMatrix(world)
+  magSetPerspectiveMatrix(proj)
+
+  MagMatIdentity(m)
+  MagMatRotateX(m, angle), MagMatRotateY, MagMatRotateZ
+  MagMatTranslate(m, x, y, z)
+  MagMatPerspective(m, fov, aspect, zNear, zFar)
+  MagMatMul(res, ma, mb)
+
+MagMatMul applies mb first, then ma. MagMatPerspective takes the
+horizontal field of view in degrees and height / width as the aspect.
+A struct variable is passed as it is; its members are m00 to m33, row
+first. The helpers do not need MagOpen.
+
+
+Notes
+-----
 
 Functions without parameters are called without parentheses
 (magBeginScene, magEndScene, magBegin, magEnd, magGetDepthBuffer).
