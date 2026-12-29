@@ -21,11 +21,24 @@
  * exec's OpenLibrary first if the program should survive without it
  * (see submods/maggie/test_maggie.b).
  *
- * Not declared here: the 10 functions that take parameters in FPU
- * registers (magVertex, magNormal, magTexCoord, magTexCoord3,
- * magSetLightPosition, magSetLightDirection, magSetLightCone,
- * magSetLightAttenuation, magDrawSprites, magDrawSpritesUP). ACE's
- * LIBRARY call mechanism can only load d0-d7/a0-a5.
+ * The 10 functions that take parameters in FPU registers (magVertex,
+ * magNormal, magTexCoord, magTexCoord3, magSetLightPosition,
+ * magSetLightDirection, magSetLightCone, magSetLightAttenuation,
+ * magDrawSprites, magDrawSpritesUP) are SUBs in the maggie module,
+ * because ACE's LIBRARY call mechanism can only load d0-d7/a0-a5.
+ * To use them, link the module and open it as well:
+ *
+ *   REM #using ace:submods/maggie/maggie.o
+ *   ...
+ *   IF MagOpen THEN          ' 0 if maggie.library is missing
+ *     LIBRARY "maggie.library"
+ *     ...
+ *     LIBRARY CLOSE "maggie.library"
+ *     MagClose
+ *   END IF
+ *
+ * MagOpen does not exit the program when the library is missing, so it
+ * also serves as the availability check before LIBRARY.
  *
  * Notes:
  *   - Library functions without parameters are called without
@@ -185,14 +198,37 @@ DECLARE FUNCTION magDrawIndexedPolygonsUP( ADDRESS vtx, LONGINT nVtx, ADDRESS in
 DECLARE FUNCTION magDrawLinearSpan( ADDRESS spanStart, ADDRESS spanEnd ) LIBRARY maggie
 DECLARE FUNCTION magDrawSpan( ADDRESS spanStart, ADDRESS spanEnd ) LIBRARY maggie
 
-{* --- Immediate mode. The vertex calls need FPU registers and are not
-       declared here, so only the colour can be set so far. --- *}
+{* --- Immediate mode (triangles only, slow) --- *}
 DECLARE FUNCTION magBegin() LIBRARY maggie
 DECLARE FUNCTION magEnd() LIBRARY maggie
 DECLARE FUNCTION magColour( LONGINT col ) LIBRARY maggie
 
-{* --- Lights (position/direction/cone/attenuation need FPU registers) --- *}
+{* --- Lights --- *}
 DECLARE FUNCTION magSetLightType( LONGINT light, LONGINT lightType ) LIBRARY maggie
 DECLARE FUNCTION magSetLightColour( LONGINT light, LONGINT colour ) LIBRARY maggie
+
+{* --- maggie module (submods/maggie/maggie.o) --- *}
+
+{* Opens maggie.library for the SUBs below. Returns -1, or 0 if the
+   library is not available. *}
+DECLARE SUB LONGINT MagOpen EXTERNAL
+DECLARE SUB MagClose EXTERNAL
+
+{* Immediate mode: magVertex submits a vertex with the current normal,
+   texture coordinate and colour. texReg must be 0. *}
+DECLARE SUB magVertex(SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+DECLARE SUB magNormal(SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+DECLARE SUB magTexCoord(LONGINT texReg, SINGLE u, SINGLE v) EXTERNAL
+DECLARE SUB magTexCoord3(LONGINT texReg, SINGLE u, SINGLE v, SINGLE w) EXTERNAL
+
+{* Lights *}
+DECLARE SUB magSetLightPosition(LONGINT light, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+DECLARE SUB magSetLightDirection(LONGINT light, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+DECLARE SUB magSetLightCone(LONGINT light, SINGLE phi) EXTERNAL
+DECLARE SUB magSetLightAttenuation(LONGINT light, SINGLE attenuation) EXTERNAL
+
+{* Sprites: vtx points to MaggieSpriteVertex entries *}
+DECLARE SUB magDrawSprites(LONGINT startVtx, LONGINT nSprites, SINGLE spriteSize) EXTERNAL
+DECLARE SUB magDrawSpritesUP(ADDRESS vtx, LONGINT nSprites, SINGLE spriteSize) EXTERNAL
 
 #endif

@@ -1,3 +1,4 @@
+REM #using ace:submods/maggie/maggie.o
 REM #using ace:submods/testkit/testkit.o
 
 {*
@@ -8,7 +9,9 @@ REM #using ace:submods/testkit/testkit.o
 **
 ** Part 2 needs maggie.library (Vampire): opens the library and
 ** allocates, uploads and frees a vertex buffer, an index buffer and a
-** texture. Nothing is drawn. Skipped if the library is not installed.
+** texture, then calls the FPU-register wrappers of the maggie module
+** that only set state. Nothing is drawn. Skipped if the library is not
+** installed.
 *}
 
 #include <submods/Maggie3D.h>
@@ -20,7 +23,9 @@ DECLARE FUNCTION CloseLibrary( ADDRESS libBase ) LIBRARY exec
 DECLARE STRUCT MaggieVertex *vp
 DECLARE STRUCT MaggieSpriteVertex *sp
 
-ADDRESS vtxMem, sprMem, idxMem, texMem, probeBase, zbuf
+ADDRESS vtxMem, sprMem, idxMem, texMem, zbuf, libBase, p
+ADDRESS lightAddr
+LONGINT ofs, foundDir, foundPhi, foundAtt
 SHORTINT vBuf%, iBuf%, tex%, i%
 
 PRINT "=== Maggie3D Tests ==="
@@ -78,16 +83,12 @@ NEXT
 {* --- Part 2: library calls --- *}
 PRINT "T2: maggie.library"
 
-{* DECLARE ... LIBRARY exec calls go through the base that this
-   LIBRARY statement stores. Without it the base is 0. *}
-LIBRARY "exec.library"
-
-probeBase = OpenLibrary(SADD("maggie.library"), 0)
-IF probeBase = 0 THEN
+{* MagOpen opens the library for the module's wrappers and, unlike
+   LIBRARY, returns instead of exiting when the library is missing. *}
+IF MagOpen = 0 THEN
   PRINT "SKIPPED: maggie.library not installed"
   GOTO done
 END IF
-CloseLibrary(probeBase)
 
 LIBRARY "maggie.library"
 
@@ -128,12 +129,65 @@ magSetDrawMode(MAG_DRAWMODE_DEPTHBUFFER OR MAG_DRAWMODE_BILINEAR)
 magEndScene
 TkAssertTrue(1 = 1, "magBeginScene/magEndScene returned")
 
+PRINT "T7: FPU-register wrappers"
+magSetLightType(1, MAG_LIGHT_SPOT)
+magSetLightPosition(1, 1234.5, -6789.25, 4321.125)
+magSetLightDirection(1, 0.125, -0.375, 0.90625)
+magSetLightCone(1, 0.4375)
+magSetLightAttenuation(1, 777.75)
+magNormal(0.0, 0.0, -1.0)
+magTexCoord(0, 0.5, 0.25)
+magTexCoord3(0, 0.5, 0.25, 1.0)
+TkAssertTrue(1 = 1, "light, normal and texcoord wrappers returned")
+
+{* The library keeps the light state in its base structure. Find the
+   values there to prove that fp0, fp1 and fp2 arrived in order. The
+   base is larger than 64K, so lib_PosSize is no use as a limit: scan
+   up to 1 MB for the position, then look near it for the rest.
+   DECLARE ... LIBRARY exec calls go through the base that the LIBRARY
+   statement stores, so exec has to be opened first. *}
+LIBRARY "exec.library"
+libBase = OpenLibrary(SADD("maggie.library"), 0)
+TkAssertTrue(libBase <> 0, "library base for readback")
+IF libBase <> 0 THEN
+  lightAddr = 0
+  ofs = 0
+  WHILE lightAddr = 0 AND ofs < 1048576
+    p = libBase + ofs
+    IF PEEKL(p) = &H449A5000 THEN
+      IF PEEKL(p + 4) = &HC5D42A00 AND PEEKL(p + 8) = &H45870900 THEN lightAddr = p
+    END IF
+    ofs = ofs + 2
+  WEND
+  TkAssertTrue(lightAddr <> 0, "magSetLightPosition: x, y, z stored in order")
+  IF lightAddr <> 0 THEN
+    FOR ofs = -64 TO 64 STEP 2
+      p = lightAddr + ofs
+      IF PEEKL(p) = &H3E000000 THEN
+        IF PEEKL(p + 4) = &HBEC00000 AND PEEKL(p + 8) = &H3F680000 THEN foundDir = -1
+      END IF
+      IF PEEKL(p) = &H3EE00000 THEN foundPhi = -1
+      IF PEEKL(p) = &H44427000 THEN foundAtt = -1
+    NEXT
+    TkAssertTrue(foundDir, "magSetLightDirection: x, y, z stored in order")
+    TkAssertTrue(foundPhi, "magSetLightCone: phi stored")
+    TkAssertTrue(foundAtt, "magSetLightAttenuation: value stored")
+  END IF
+  CloseLibrary(libBase)
+END IF
+magSetLightType(1, MAG_LIGHT_OFF)
+
+{* The wrappers must leave the caller's variables intact. *}
+TkAssertEq&(PEEKL(vtxMem), &H3F800000, "caller state intact after wrappers")
+TkAssertTrue(vBuf% <> MAG_INVALID_HANDLE, "handle variable intact after wrappers")
+
 {* Buffers and textures are global to the library: free them. *}
 IF tex%  <> MAG_INVALID_HANDLE THEN magFreeTexture(tex%)
 IF iBuf% <> MAG_INVALID_HANDLE THEN magFreeIndexBuffer(iBuf%)
 IF vBuf% <> MAG_INVALID_HANDLE THEN magFreeVertexBuffer(vBuf%)
 
 LIBRARY CLOSE "maggie.library"
+MagClose
 
 done:
 TkSummary

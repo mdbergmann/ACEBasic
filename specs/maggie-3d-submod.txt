@@ -1,7 +1,10 @@
 Maggie 3D Submodule for ACE BASIC
 ===================================
 
-Status: Phase 1 implemented and tested on a V4 with maggie.library 1.30 (2026-12-29)
+Status: Phases 1 and 2 implemented and tested on a V4 with maggie.library 1.30
+        (2026-12-29). Phase 2 differs from section 3.2/6.2: the wrappers carry
+        the library's own names (magVertex, not MagVertex), pass parameters
+        through module variables, and need MagOpen/MagClose.
 Date: 2026-02-10
 
 

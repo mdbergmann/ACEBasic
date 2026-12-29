@@ -11,27 +11,31 @@ library).
 Status
 ------
 
-Step 1 of specs/maggie-3d-submod.txt: library binding only.
+Steps 1 and 2 of specs/maggie-3d-submod.txt. All 53 library functions
+are callable. No drawing demo yet.
 
   bmaps/maggie.bmap            43 functions (d/a register parameters)
   include/submods/Maggie3D.h   constants, vertex structs, declarations
-  submods/maggie/test_maggie.b binding test
+  submods/maggie/maggie.b      module: MagOpen/MagClose and SUBs for the
+                               10 functions with FPU register parameters
+  submods/maggie/test_maggie.b test
 
 Tested on a Vampire V4 FireBird with maggie.library 1.30 (the version
-shipped in SAGADriver 3.4): test_maggie passes, 19 assertions.
-
-There is no maggie.o module yet. The 10 functions that take parameters
-in FPU registers (magVertex, magNormal, magTexCoord, magTexCoord3,
-magSetLightPosition, magSetLightDirection, magSetLightCone,
-magSetLightAttenuation, magDrawSprites, magDrawSpritesUP) are not
-callable yet.
+shipped in SAGADriver 3.4): test_maggie passes, 27 assertions. The test
+draws nothing. The draw calls, matrices, clearing, magVertex and the
+sprite calls have not been run yet.
 
 
 Usage
 -----
 
+  REM #using ace:submods/maggie/maggie.o
   #include <submods/Maggie3D.h>
 
+  IF MagOpen = 0 THEN
+    PRINT "maggie.library not available"
+    STOP
+  END IF
   LIBRARY "maggie.library"
 
   vBuf% = magAllocateVertexBuffer(3)
@@ -39,20 +43,35 @@ Usage
   ...
   magBeginScene
   magSetScreenMemory(frameAddr, 640, 480)
+  magSetLightPosition(0, 0.0, 10.0, -5.0)
   magSetVertexBuffer(vBuf%)
   magDrawTriangles(0, 3)
   magEndScene
   ...
   magFreeVertexBuffer(vBuf%)
   LIBRARY CLOSE "maggie.library"
+  MagClose
+
+Two opens are needed because there are two kinds of call:
+
+  - LIBRARY "maggie.library" serves the 43 functions declared with
+    DECLARE FUNCTION. It exits the program if the library is missing.
+  - MagOpen serves the 10 SUBs in maggie.o (magVertex, magNormal,
+    magTexCoord, magTexCoord3, magSetLightPosition,
+    magSetLightDirection, magSetLightCone, magSetLightAttenuation,
+    magDrawSprites, magDrawSpritesUP). It returns 0 if the library is
+    missing, so call it first as the availability check. A SUB called
+    without MagOpen does nothing.
 
 Functions without parameters are called without parentheses
 (magBeginScene, magEndScene, magBegin, magEnd, magGetDepthBuffer).
 
-LIBRARY exits the program if maggie.library can't be opened. See
-test_maggie.b for probing with exec's OpenLibrary first. That needs
-LIBRARY "exec.library" before the call: a DECLARE ... LIBRARY exec
-function is called through the base that statement stores.
+The SUBs pass their parameters through module variables and are not
+reentrant: call them from one task only.
+
+Build the module from the submods/maggie/ directory:
+
+  execute make
 
 
 Regenerating the bmap

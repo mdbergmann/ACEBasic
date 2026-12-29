@@ -1,0 +1,2 @@
+; Build maggie module
+execute ACE:bin/bas -mO maggie
