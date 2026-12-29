@@ -1,10 +1,15 @@
 Maggie 3D Submodule for ACE BASIC
 ===================================
 
-Status: Phases 1 and 2 implemented and tested on a V4 with maggie.library 1.30
-        (2026-12-29). Phase 2 differs from section 3.2/6.2: the wrappers carry
-        the library's own names (magVertex, not MagVertex), pass parameters
-        through module variables, and need MagOpen/MagClose.
+Status: Phases 1 to 3 implemented and tested on a V4 with maggie.library 1.30
+        (2026-12-29). Differences from this spec:
+        - Phase 2 (3.2/6.2): the wrappers carry the library's own names
+          (magVertex, not MagVertex), pass parameters through module
+          variables, and need MagOpen/MagClose.
+        - Phase 3 (8.1): the demo renders off-screen and copies to a
+          window with WritePixelArray instead of using a P96 screen's
+          framebuffer directly.
+        See submods/maggie/README.txt for the current state.
 Date: 2026-02-10
 
 

@@ -49,6 +49,11 @@
  *   - Older library versions (1.30) do not range-check handles or
  *     texture sizes. Only pass handles the library returned, and
  *     texture sizes 5 to 10.
+ *   - magUploadVertexBuffer rewrites the vertex data it is given
+ *     (1.30 scales u/v and replaces the colour). Refill the data
+ *     before uploading it a second time.
+ *   - Screen space: negative y is up. Triangles and polygons are
+ *     culled by winding order (MAG_DRAWMODE_CULL_CCW inverts it).
  *   - Buffers and textures are global to the library. Free them before
  *     the program exits.
  *   - Nothing is drawn until a texture is bound with magSetTexture.

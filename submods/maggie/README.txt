@@ -11,19 +11,38 @@ library).
 Status
 ------
 
-Steps 1 and 2 of specs/maggie-3d-submod.txt. All 53 library functions
-are callable. No drawing demo yet.
+All three steps of specs/maggie-3d-submod.txt. All 53 library functions
+are callable.
 
   bmaps/maggie.bmap            43 functions (d/a register parameters)
   include/submods/Maggie3D.h   constants, vertex structs, declarations
   submods/maggie/maggie.b      module: MagOpen/MagClose and SUBs for the
                                10 functions with FPU register parameters
-  submods/maggie/test_maggie.b test
+  submods/maggie/test_maggie.b test, draws nothing
+  examples/gfx/maggie_cube.b   demo: cube, immediate mode, sprites
 
 Tested on a Vampire V4 FireBird with maggie.library 1.30 (the version
-shipped in SAGADriver 3.4): test_maggie passes, 27 assertions. The test
-draws nothing. The draw calls, matrices, clearing, magVertex and the
-sprite calls have not been run yet.
+shipped in SAGADriver 3.4): test_maggie passes with 27 assertions, and
+maggie_cube runs at about 140 frames per second in a 320x240 window.
+
+Not run yet: depth buffer, 16 bit targets, magScissor, the UP draw
+calls, the single attribute uploads, mipmaps and blend modes.
+
+
+Known issues with maggie.library 1.30
+-------------------------------------
+
+These are in the library, not in the binding. The upstream source has
+fixes for all of them in later versions.
+
+  - Immediate mode (magBegin/magVertex/magEnd) draws nearly black: the
+    vertex intensity is stored with 8 instead of 16 bits.
+  - In some runs a texture is sampled with a zigzag, every other row of
+    4x4 blocks shifted. It depends on where the library's texture
+    memory lands, so it changes from run to run of the same program.
+  - Handles and texture sizes are not range-checked. Only pass handles
+    the library returned and texture sizes 5 to 10.
+  - magUploadVertexBuffer rewrites the vertex data it is given.
 
 
 Usage
