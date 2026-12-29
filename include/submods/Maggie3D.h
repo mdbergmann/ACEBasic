@@ -1,0 +1,198 @@
+#ifndef MAGGIE3D_H
+#define MAGGIE3D_H 1
+
+{*
+ * Maggie3D.h - Vampire Maggie 3D (maggie.library) for ACE BASIC
+ *
+ * Declares the maggie.library functions that take all their parameters
+ * in data/address registers, plus the flag constants and vertex structs.
+ *
+ * Requires: maggie.library in LIBS: (Vampire V4: hardware renderer,
+ *           V2: software renderer inside the library).
+ *           https://github.com/RMortenB/MaggieLibrary
+ *
+ * Usage:
+ *   #include <submods/Maggie3D.h>
+ *   LIBRARY "maggie.library"
+ *   ...
+ *   LIBRARY CLOSE "maggie.library"
+ *
+ * LIBRARY exits the program if the library can't be opened. Probe with
+ * exec's OpenLibrary first if the program should survive without it
+ * (see submods/maggie/test_maggie.b).
+ *
+ * Not declared here: the 10 functions that take parameters in FPU
+ * registers (magVertex, magNormal, magTexCoord, magTexCoord3,
+ * magSetLightPosition, magSetLightDirection, magSetLightCone,
+ * magSetLightAttenuation, magDrawSprites, magDrawSpritesUP). ACE's
+ * LIBRARY call mechanism can only load d0-d7/a0-a5.
+ *
+ * Notes:
+ *   - Library functions without parameters are called without
+ *     parentheses: "magBeginScene", "zbuf = magGetDepthBuffer".
+ *   - SINGLE is IEEE 754, which is the float format Maggie expects.
+ *   - Buffer and texture handles are SHORTINT. MAG_INVALID_HANDLE (-1)
+ *     is returned when an allocation fails.
+ *   - Older library versions (1.30) do not range-check handles or
+ *     texture sizes. Only pass handles the library returned, and
+ *     texture sizes 5 to 10.
+ *   - Buffers and textures are global to the library. Free them before
+ *     the program exits.
+ *   - Nothing is drawn until a texture is bound with magSetTexture.
+ *   - The default render target is 16 bit. Add MAG_DRAWMODE_32BIT for a
+ *     32 bit target.
+ *   - Matrices are 16 SINGLEs (4x4), passed by address.
+ *}
+
+{* --- Draw mode flags (magSetDrawMode), combine with OR --- *}
+CONST MAG_DRAWMODE_NORMAL           = &H0000
+CONST MAG_DRAWMODE_DEPTHBUFFER      = &H0001
+CONST MAG_DRAWMODE_BILINEAR         = &H0002
+CONST MAG_DRAWMODE_32BIT            = &H0004
+CONST MAG_DRAWMODE_LIGHTING         = &H0008
+CONST MAG_DRAWMODE_CULL_CCW         = &H0010
+CONST MAG_DRAWMODE_MIPMAP           = &H0080
+CONST MAG_DRAWMODE_AFFINE_MAPPING   = &H1000
+
+{* Newer than maggie.library 1.30 (the version in SAGADriver 3.4).
+   PERPIXEL needs the divide core in the FPGA. *}
+CONST MAG_DRAWMODE_CLAMP            = &H0800
+CONST MAG_DRAWMODE_PERPIXEL_MAPPING = &H0400
+CONST MAG_DRAWMODE_DEPTH_MASK       = &H2000
+
+CONST MAG_DRAWMODE_BLEND_REPLACE    = &H0000
+CONST MAG_DRAWMODE_BLEND_ADD        = &H0100
+CONST MAG_DRAWMODE_BLEND_MUL        = &H0200
+CONST MAG_DRAWMODE_BLEND_MASK       = &H0300
+
+CONST MAG_DRAWMODE_TEXGEN_UV        = &H0000
+CONST MAG_DRAWMODE_TEXGEN_POS       = &H0020
+CONST MAG_DRAWMODE_TEXGEN_NORMAL    = &H0040
+CONST MAG_DRAWMODE_TEXGEN_REFLECT   = &H0060
+CONST MAG_DRAWMODE_TEXGEN_MASK      = &H0060
+
+{* --- Clear flags (magClear) --- *}
+CONST MAG_CLEAR_COLOUR = &H0001
+CONST MAG_CLEAR_DEPTH  = &H0002
+
+{* --- Texture formats (magUploadTexture) --- *}
+CONST MAG_TEXFMT_DXT1 = &H0000
+CONST MAG_TEXFMT_RGB  = &H0001
+CONST MAG_TEXFMT_RGBA = &H0002
+CONST MAG_TEXFMT_MASK = &H00FF
+CONST MAG_TEXCOMP_HQ  = 32768
+
+{* --- Lights (magSetLightType) --- *}
+CONST MAG_MAX_LIGHTS        = 8
+CONST MAG_LIGHT_OFF         = 0
+CONST MAG_LIGHT_POINT       = 1
+CONST MAG_LIGHT_DIRECTIONAL = 2
+CONST MAG_LIGHT_SPOT        = 3
+CONST MAG_LIGHT_AMBIENT     = 4
+
+{* --- Limits --- *}
+CONST MAG_MAX_POLYSIZE   = 256
+CONST MAG_INVALID_HANDLE = -1
+
+{* Polygon separator in index buffers for the DrawIndexedPolygons calls.
+   As a SHORTINT this is -1 (bit pattern $FFFF). *}
+CONST MAG_POLY_END = -1
+
+{* --- Vertex formats --- *}
+
+{* 40 bytes. Used by the vertex buffer upload and the UP draw calls. *}
+STRUCT MaggieVertex
+  SINGLE  x
+  SINGLE  y
+  SINGLE  z
+  SINGLE  nx
+  SINGLE  ny
+  SINGLE  nz
+  SINGLE  u
+  SINGLE  v
+  SINGLE  w
+  LONGINT colour
+END STRUCT
+
+{* 16 bytes. Used by the sprite draw calls. *}
+STRUCT MaggieSpriteVertex
+  SINGLE  x
+  SINGLE  y
+  SINGLE  z
+  LONGINT colour
+END STRUCT
+
+{* --- Screen and drawing setup --- *}
+DECLARE FUNCTION magSetScreenMemory( ADDRESS pixels, LONGINT xres, LONGINT yres ) LIBRARY maggie
+DECLARE FUNCTION magSetTexture( LONGINT unit, LONGINT txtr ) LIBRARY maggie
+DECLARE FUNCTION magSetDrawMode( LONGINT mode ) LIBRARY maggie
+DECLARE FUNCTION magSetRGB( LONGINT rgb ) LIBRARY maggie
+DECLARE FUNCTION magScissor( LONGINT x0, LONGINT y0, LONGINT x1, LONGINT y1 ) LIBRARY maggie
+
+{* --- Depth buffer (live 16 bit w-buffer, owned by the library) --- *}
+DECLARE FUNCTION ADDRESS magGetDepthBuffer() LIBRARY maggie
+
+{* --- Matrices: address of 16 SINGLEs --- *}
+DECLARE FUNCTION magSetWorldMatrix( ADDRESS matrix ) LIBRARY maggie
+DECLARE FUNCTION magSetViewMatrix( ADDRESS matrix ) LIBRARY maggie
+DECLARE FUNCTION magSetPerspectiveMatrix( ADDRESS matrix ) LIBRARY maggie
+
+{* --- Scene (library lock) --- *}
+DECLARE FUNCTION magBeginScene() LIBRARY maggie
+DECLARE FUNCTION magEndScene() LIBRARY maggie
+
+{* --- Clearing --- *}
+DECLARE FUNCTION magClear( LONGINT buffers ) LIBRARY maggie
+DECLARE FUNCTION magClearColour( LONGINT colour ) LIBRARY maggie
+DECLARE FUNCTION magClearDepth( LONGINT depth ) LIBRARY maggie
+
+{* --- Vertex buffers --- *}
+DECLARE FUNCTION SHORTINT magAllocateVertexBuffer( LONGINT nVerts ) LIBRARY maggie
+DECLARE FUNCTION magUploadVertexBuffer( LONGINT vBuffer, ADDRESS vtx, LONGINT startVtx, LONGINT nVerts ) LIBRARY maggie
+DECLARE FUNCTION magFreeVertexBuffer( LONGINT vBuffer ) LIBRARY maggie
+DECLARE FUNCTION magSetVertexBuffer( LONGINT vBuffer ) LIBRARY maggie
+
+{* Single attribute uploads: positions/normals are 3 SINGLEs per vertex,
+   colours 1 LONGINT per vertex. *}
+DECLARE FUNCTION magUploadVertexPositions( LONGINT vBuffer, ADDRESS positions, LONGINT startVtx, LONGINT nVerts ) LIBRARY maggie
+DECLARE FUNCTION magUploadVertexNormals( LONGINT vBuffer, ADDRESS normals, LONGINT startVtx, LONGINT nVerts ) LIBRARY maggie
+DECLARE FUNCTION magUploadVertexTexCoords2( LONGINT vBuffer, ADDRESS uvs, LONGINT startVtx, LONGINT nVerts ) LIBRARY maggie
+DECLARE FUNCTION magUploadVertexTexCoords3( LONGINT vBuffer, ADDRESS uvs, LONGINT startVtx, LONGINT nVerts ) LIBRARY maggie
+DECLARE FUNCTION magUploadVertexColours( LONGINT vBuffer, ADDRESS colours, LONGINT startVtx, LONGINT nVerts ) LIBRARY maggie
+
+{* --- Index buffers: SHORTINT (16 bit) entries --- *}
+DECLARE FUNCTION SHORTINT magAllocateIndexBuffer( LONGINT nIndx ) LIBRARY maggie
+DECLARE FUNCTION magUploadIndexBuffer( LONGINT iBuffer, ADDRESS indx, LONGINT startIndx, LONGINT nIndx ) LIBRARY maggie
+DECLARE FUNCTION magFreeIndexBuffer( LONGINT iBuffer ) LIBRARY maggie
+DECLARE FUNCTION magSetIndexBuffer( LONGINT iBuffer ) LIBRARY maggie
+
+{* --- Textures: square, size is log2 of the edge (5=32 .. 10=1024) --- *}
+DECLARE FUNCTION SHORTINT magAllocateTexture( LONGINT texSize ) LIBRARY maggie
+DECLARE FUNCTION magUploadTexture( LONGINT txtr, LONGINT mipmap, ADDRESS texData, LONGINT format ) LIBRARY maggie
+DECLARE FUNCTION magFreeTexture( LONGINT txtr ) LIBRARY maggie
+
+{* --- Drawing from bound buffers --- *}
+DECLARE FUNCTION magDrawTriangles( LONGINT startVtx, LONGINT nVtx ) LIBRARY maggie
+DECLARE FUNCTION magDrawIndexedTriangles( LONGINT firstVtx, LONGINT nVtx, LONGINT startIndx, LONGINT nIndx ) LIBRARY maggie
+DECLARE FUNCTION magDrawIndexedPolygons( LONGINT firstVtx, LONGINT nVtx, LONGINT startIndx, LONGINT nIndx ) LIBRARY maggie
+
+{* --- Drawing from user memory (slower than uploaded buffers) --- *}
+DECLARE FUNCTION magDrawTrianglesUP( ADDRESS vtx, LONGINT nVerts ) LIBRARY maggie
+DECLARE FUNCTION magDrawIndexedTrianglesUP( ADDRESS vtx, LONGINT nVtx, ADDRESS indx, LONGINT nIndx ) LIBRARY maggie
+DECLARE FUNCTION magDrawIndexedPolygonsUP( ADDRESS vtx, LONGINT nVtx, ADDRESS indx, LONGINT nIndx ) LIBRARY maggie
+
+{* --- Span drawing (currently no-ops in the library) --- *}
+DECLARE FUNCTION magDrawLinearSpan( ADDRESS spanStart, ADDRESS spanEnd ) LIBRARY maggie
+DECLARE FUNCTION magDrawSpan( ADDRESS spanStart, ADDRESS spanEnd ) LIBRARY maggie
+
+{* --- Immediate mode. The vertex calls need FPU registers and are not
+       declared here, so only the colour can be set so far. --- *}
+DECLARE FUNCTION magBegin() LIBRARY maggie
+DECLARE FUNCTION magEnd() LIBRARY maggie
+DECLARE FUNCTION magColour( LONGINT col ) LIBRARY maggie
+
+{* --- Lights (position/direction/cone/attenuation need FPU registers) --- *}
+DECLARE FUNCTION magSetLightType( LONGINT light, LONGINT lightType ) LIBRARY maggie
+DECLARE FUNCTION magSetLightColour( LONGINT light, LONGINT colour ) LIBRARY maggie
+
+#endif
