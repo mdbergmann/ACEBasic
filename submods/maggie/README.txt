@@ -13,7 +13,7 @@ Files
 
   bmaps/maggie.bmap            43 functions (d/a register parameters)
   include/submods/Maggie3D.h   constants, structs, declarations
-  submods/maggie/maggie.b      module: MagOpen/MagClose, SUBs for the
+  submods/maggie/maggie.b      module: MaggieOpen/MaggieClose, SUBs for the
                                10 functions with FPU register
                                parameters, matrix helpers
   submods/maggie/maggie.o      the compiled module
@@ -63,7 +63,7 @@ Usage
   REM #using ace:submods/maggie/maggie.o
   #include <submods/Maggie3D.h>
 
-  IF MagOpen = 0 THEN
+  IF MaggieOpen = 0 THEN
     PRINT "maggie.library not available"
     STOP
   END IF
@@ -81,18 +81,18 @@ Usage
   ...
   magFreeVertexBuffer(vBuf%)
   LIBRARY CLOSE "maggie.library"
-  MagClose
+  MaggieClose
 
 Two opens are needed because there are two kinds of call:
 
   - LIBRARY "maggie.library" serves the 43 functions declared with
     DECLARE FUNCTION. It exits the program if the library is missing.
-  - MagOpen serves the 10 SUBs in maggie.o (magVertex, magNormal,
+  - MaggieOpen serves the 10 SUBs in maggie.o (magVertex, magNormal,
     magTexCoord, magTexCoord3, magSetLightPosition,
     magSetLightDirection, magSetLightCone, magSetLightAttenuation,
     magDrawSprites, magDrawSpritesUP). It returns 0 if the library is
     missing, so call it first as the availability check. A SUB called
-    without MagOpen does nothing.
+    without MaggieOpen does nothing.
 
 Matrices
 --------
@@ -100,28 +100,28 @@ Matrices
 magSetWorldMatrix, magSetViewMatrix and magSetPerspectiveMatrix take
 the address of 16 SINGLEs. The module has helpers that fill them:
 
-  DECLARE STRUCT MagMat4 world
-  DECLARE STRUCT MagMat4 rot
-  DECLARE STRUCT MagMat4 move
-  DECLARE STRUCT MagMat4 proj
+  DECLARE STRUCT MaggieMat4 world
+  DECLARE STRUCT MaggieMat4 rot
+  DECLARE STRUCT MaggieMat4 move
+  DECLARE STRUCT MaggieMat4 proj
 
-  MagMatRotateY(rot, angle)                 ' radians
-  MagMatTranslate(move, 0.0, 0.0, 4.0)
-  MagMatMul(world, move, rot)               ' rotate, then move
-  MagMatPerspective(proj, 60.0, 240.0 / 320.0, 0.1, 50.0)
+  MaggieMatRotateY(rot, angle)                 ' radians
+  MaggieMatTranslate(move, 0.0, 0.0, 4.0)
+  MaggieMatMul(world, move, rot)               ' rotate, then move
+  MaggieMatPerspective(proj, 60.0, 240.0 / 320.0, 0.1, 50.0)
   magSetWorldMatrix(world)
   magSetPerspectiveMatrix(proj)
 
-  MagMatIdentity(m)
-  MagMatRotateX(m, angle), MagMatRotateY, MagMatRotateZ
-  MagMatTranslate(m, x, y, z)
-  MagMatPerspective(m, fov, aspect, zNear, zFar)
-  MagMatMul(res, ma, mb)
+  MaggieMatIdentity(m)
+  MaggieMatRotateX(m, angle), MaggieMatRotateY, MaggieMatRotateZ
+  MaggieMatTranslate(m, x, y, z)
+  MaggieMatPerspective(m, fov, aspect, zNear, zFar)
+  MaggieMatMul(res, ma, mb)
 
-MagMatMul applies mb first, then ma. MagMatPerspective takes the
+MaggieMatMul applies mb first, then ma. MaggieMatPerspective takes the
 horizontal field of view in degrees and height / width as the aspect.
 A struct variable is passed as it is; its members are m00 to m33, row
-first. The helpers do not need MagOpen.
+first. The helpers do not need MaggieOpen.
 
 
 Notes
@@ -153,6 +153,15 @@ version skips them and keeps the offsets of the following functions.
 License
 -------
 
-Header, test and README: same as ACE BASIC.
-maggie_lib.fd: MIT, Copyright (c) 2024 Full Panic, see
-LICENSE.MaggieLibrary.
+The binding (module, header, test, examples, this README) is part of
+ACE BASIC and under ACE's license.
+
+Parts of it come from MaggieLibrary, which is MIT licensed by its
+author ("Copyright (c) 2024 Full Panic" is the notice in its LICENSE
+file): maggie_lib.fd is an unmodified copy of its fd/maggie.fd, the
+constants and vertex structs in Maggie3D.h are transcribed from its
+headers, and the matrix helpers follow its maggie_vec.h. The MIT
+license asks that its notice stays with copies of the software, so it
+is included as LICENSE.MaggieLibrary.
+
+maggie.library itself is not part of ACE.

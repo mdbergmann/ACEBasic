@@ -37,12 +37,12 @@ LONGINT maxFrames, frame, borderLeft, borderTop, tx, ty, drawMode
 SHORTINT vBuf%, iBuf%, tex%, i%, running%
 SINGLE angle, t0, t1, fx
 
-DECLARE STRUCT MagMat4 world
-DECLARE STRUCT MagMat4 view
-DECLARE STRUCT MagMat4 proj
-DECLARE STRUCT MagMat4 rotA
-DECLARE STRUCT MagMat4 rotB
-DECLARE STRUCT MagMat4 move
+DECLARE STRUCT MaggieMat4 world
+DECLARE STRUCT MaggieMat4 view
+DECLARE STRUCT MaggieMat4 proj
+DECLARE STRUCT MaggieMat4 rotA
+DECLARE STRUCT MaggieMat4 rotB
+DECLARE STRUCT MaggieMat4 move
 DIM idx%(28)
 
 {* --- Cube: 6 faces, 4 vertices each: x,y,z, nx,ny,nz, u,v --- *}
@@ -87,7 +87,7 @@ DATA 20,21,22,23
 maxFrames = 0
 IF ARGCOUNT >= 1 THEN maxFrames = VAL(ARG$(1))
 
-IF MagOpen = 0 THEN
+IF MaggieOpen = 0 THEN
   PRINT "maggie.library not available."
   STOP
 END IF
@@ -136,8 +136,8 @@ magUploadTexture(tex%, TEXLOG2, texMem, MAG_TEXFMT_RGB)
 
 {* --- Static matrices. Near and far are kept tight: the depth
        buffer has only 16 bits. --- *}
-MagMatTranslate(view, 0.0, 0.0, 5.0)
-MagMatPerspective(proj, 60.0, CSNG(YRES) / CSNG(XRES), 1.0, 20.0)
+MaggieMatTranslate(view, 0.0, 0.0, 5.0)
+MaggieMatPerspective(proj, 60.0, CSNG(YRES) / CSNG(XRES), 1.0, 20.0)
 
 drawMode = MAG_DRAWMODE_32BIT OR MAG_DRAWMODE_BILINEAR OR MAG_DRAWMODE_LIGHTING
 drawMode = drawMode OR MAG_DRAWMODE_DEPTHBUFFER
@@ -178,22 +178,22 @@ WHILE running%
   magSetVertexBuffer(vBuf%)
   magSetIndexBuffer(iBuf%)
 
-  {* First cube: rotate, then move left. MagMatMul applies its last
+  {* First cube: rotate, then move left. MaggieMatMul applies its last
      matrix first. *}
-  MagMatRotateX(rotA, angle)
-  MagMatRotateY(rotB, angle * 1.3)
-  MagMatMul(world, rotA, rotB)
-  MagMatTranslate(move, -0.7, 0.0, 0.0)
-  MagMatMul(world, move, world)
+  MaggieMatRotateX(rotA, angle)
+  MaggieMatRotateY(rotB, angle * 1.3)
+  MaggieMatMul(world, rotA, rotB)
+  MaggieMatTranslate(move, -0.7, 0.0, 0.0)
+  MaggieMatMul(world, move, world)
   magSetWorldMatrix(world)
   magDrawIndexedPolygons(0, NVERTS, 0, NINDX)
 
   {* Second cube: the other way round, moved right, into the first *}
-  MagMatRotateY(rotA, -angle)
-  MagMatRotateZ(rotB, angle * 0.7)
-  MagMatMul(world, rotA, rotB)
-  MagMatTranslate(move, 0.7, 0.0, 0.0)
-  MagMatMul(world, move, world)
+  MaggieMatRotateY(rotA, -angle)
+  MaggieMatRotateZ(rotB, angle * 0.7)
+  MaggieMatMul(world, rotA, rotB)
+  MaggieMatTranslate(move, 0.7, 0.0, 0.0)
+  MaggieMatMul(world, move, world)
   magSetWorldMatrix(world)
   magDrawIndexedPolygons(0, NVERTS, 0, NINDX)
 
@@ -219,6 +219,6 @@ magFreeVertexBuffer(vBuf%)
 WINDOW CLOSE 1
 LIBRARY CLOSE "cybergraphics.library"
 LIBRARY CLOSE "maggie.library"
-MagClose
+MaggieClose
 
 IF t1 > t0 THEN PRINT frame; "frames,"; CINT(frame / (t1 - t0)); "fps"

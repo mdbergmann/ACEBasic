@@ -47,12 +47,12 @@ LONGINT maxFrames, frame, borderLeft, borderTop, tx, ty
 SHORTINT vBuf%, iBuf%, tex%, i%, running%
 SINGLE xAngle, yAngle, t0, t1, fx
 
-DECLARE STRUCT MagMat4 world
-DECLARE STRUCT MagMat4 view
-DECLARE STRUCT MagMat4 proj
-DECLARE STRUCT MagMat4 xRot
-DECLARE STRUCT MagMat4 yRot
-DECLARE STRUCT MagMat4 ident
+DECLARE STRUCT MaggieMat4 world
+DECLARE STRUCT MaggieMat4 view
+DECLARE STRUCT MaggieMat4 proj
+DECLARE STRUCT MaggieMat4 xRot
+DECLARE STRUCT MaggieMat4 yRot
+DECLARE STRUCT MaggieMat4 ident
 DIM idx%(28)
 
 {* --- Cube: 6 faces, 4 vertices each: x,y,z, nx,ny,nz, u,v --- *}
@@ -97,7 +97,7 @@ DATA 20,21,22,23
 maxFrames = 0
 IF ARGCOUNT >= 1 THEN maxFrames = VAL(ARG$(1))
 
-IF MagOpen = 0 THEN
+IF MaggieOpen = 0 THEN
   PRINT "maggie.library not available."
   STOP
 END IF
@@ -152,13 +152,13 @@ tex% = magAllocateTexture(TEXLOG2)
 magUploadTexture(tex%, TEXLOG2, texMem, MAG_TEXFMT_RGB)
 
 {* --- Static matrices --- *}
-MagMatIdentity(ident)
+MaggieMatIdentity(ident)
 
 {* view: move the cube 4 units into the screen *}
-MagMatTranslate(view, 0.0, 0.0, 4.0)
+MaggieMatTranslate(view, 0.0, 0.0, 4.0)
 
 {* 60 degrees field of view, aspect = height / width, near 0.1, far 50 *}
-MagMatPerspective(proj, 60.0, CSNG(YRES) / CSNG(XRES), 0.1, 50.0)
+MaggieMatPerspective(proj, 60.0, CSNG(YRES) / CSNG(XRES), 0.1, 50.0)
 
 {* --- Window and frame buffer --- *}
 frameMem = ALLOC(CLNG(XRES) * CLNG(YRES) * 4&)
@@ -177,9 +177,9 @@ t0 = TIMER
 
 WHILE running%
   {* world: rotate around y first, then around x *}
-  MagMatRotateX(xRot, xAngle)
-  MagMatRotateY(yRot, yAngle)
-  MagMatMul(world, xRot, yRot)
+  MaggieMatRotateX(xRot, xAngle)
+  MaggieMatRotateY(yRot, yAngle)
+  MaggieMatMul(world, xRot, yRot)
 
   magBeginScene
   magSetDrawMode(MAG_DRAWMODE_32BIT OR MAG_DRAWMODE_BILINEAR OR MAG_DRAWMODE_LIGHTING)
@@ -242,6 +242,6 @@ magFreeVertexBuffer(vBuf%)
 WINDOW CLOSE 1
 LIBRARY CLOSE "cybergraphics.library"
 LIBRARY CLOSE "maggie.library"
-MagClose
+MaggieClose
 
 IF t1 > t0 THEN PRINT frame; "frames,"; CINT(frame / (t1 - t0)); "fps"

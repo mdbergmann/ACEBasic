@@ -12,8 +12,8 @@ New Features:
     index buffers, depth buffer). All 53 library functions are
     callable: 43 through bmaps/maggie.bmap, and the 10 that take
     parameters in FPU registers through SUBs in the maggie.o module.
-    The module also has 4x4 matrix helpers (MagMatIdentity,
-    MagMatRotateX/Y/Z, MagMatTranslate, MagMatPerspective, MagMatMul).
+    The module also has 4x4 matrix helpers (MaggieMatIdentity,
+    MaggieMatRotateX/Y/Z, MaggieMatTranslate, MaggieMatPerspective, MaggieMatMul).
     Header: include/submods/Maggie3D.h. See submods/maggie/README.txt.
 
   - Maggie 3D examples: examples/gfx/maggie_cube.b (textured, lit cube,

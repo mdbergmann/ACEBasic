@@ -7,11 +7,11 @@
 ** call the library by offset. They carry the library's own function
 ** names, so all of maggie.library reads the same in a program.
 **
-** The module holds its own library base: call MagOpen once before any
-** wrapper and MagClose at the end. A wrapper called without an open
+** The module holds its own library base: call MaggieOpen once before any
+** wrapper and MaggieClose at the end. A wrapper called without an open
 ** library does nothing.
 **
-** It also provides 4x4 matrix helpers (MagMat...) for the world, view
+** It also provides 4x4 matrix helpers (MaggieMat...) for the world, view
 ** and perspective matrices.
 **
 ** Requires: maggie.library, a CPU with FPU (Vampire 68080).
@@ -22,7 +22,7 @@
 
 { ============== Types ============== }
 
-STRUCT MagMat4
+STRUCT MaggieMat4
   SINGLE m00
   SINGLE m01
   SINGLE m02
@@ -56,7 +56,7 @@ SINGLE  _magF2
 
 { ============== Internal: exec library calls ============== }
 
-SUB LONGINT _MagExecOpenLib(ADDRESS libName, LONGINT ver)
+SUB LONGINT _MaggieExecOpenLib(ADDRESS libName, LONGINT ver)
   SHARED _magA1, _magD0
 
   _magA1 = libName
@@ -72,10 +72,10 @@ SUB LONGINT _MagExecOpenLib(ADDRESS libName, LONGINT ver)
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 
-  _MagExecOpenLib = _magD0
+  _MaggieExecOpenLib = _magD0
 END SUB
 
-SUB _MagExecCloseLib(ADDRESS libBase)
+SUB _MaggieExecCloseLib(ADDRESS libBase)
   SHARED _magA1
 
   _magA1 = libBase
@@ -93,25 +93,25 @@ END SUB
 
 {* Open maggie.library for the wrappers. Returns -1 on success, 0 if
    the library is not available. Safe to call more than once. *}
-SUB LONGINT MagOpen EXTERNAL
+SUB LONGINT MaggieOpen EXTERNAL
   SHARED _magBase
 
   IF _magBase = 0 THEN
-    _magBase = _MagExecOpenLib(SADD("maggie.library" + CHR$(0)), 0&)
+    _magBase = _MaggieExecOpenLib(SADD("maggie.library" + CHR$(0)), 0&)
   END IF
 
   IF _magBase = 0 THEN
-    MagOpen = 0
+    MaggieOpen = 0
   ELSE
-    MagOpen = -1
+    MaggieOpen = -1
   END IF
 END SUB
 
-SUB MagClose EXTERNAL
+SUB MaggieClose EXTERNAL
   SHARED _magBase
 
   IF _magBase <> 0 THEN
-    _MagExecCloseLib(_magBase)
+    _MaggieExecCloseLib(_magBase)
     _magBase = 0
   END IF
 END SUB
@@ -343,13 +343,13 @@ END SUB
 { ============== Matrix helpers ============== }
 
 {* A matrix is 16 SINGLEs, row i column j at index i*4+j: a
-   DECLARE STRUCT MagMat4 variable, or the address of a 16 element
+   DECLARE STRUCT MaggieMat4 variable, or the address of a 16 element
    SINGLE array. These follow maggie.library's maggie_vec.h, so the
    results are what magSetWorldMatrix and friends expect. They need no
-   MagOpen. *}
+   MaggieOpen. *}
 
-SUB MagMatIdentity(ADDRESS res) EXTERNAL
-  DECLARE STRUCT MagMat4 *r
+SUB MaggieMatIdentity(ADDRESS res) EXTERNAL
+  DECLARE STRUCT MaggieMat4 *r
   r = res
   r->m00 = 1.0 : r->m01 = 0.0 : r->m02 = 0.0 : r->m03 = 0.0
   r->m10 = 0.0 : r->m11 = 1.0 : r->m12 = 0.0 : r->m13 = 0.0
@@ -358,8 +358,8 @@ SUB MagMatIdentity(ADDRESS res) EXTERNAL
 END SUB
 
 {* Angles are in radians. *}
-SUB MagMatRotateX(ADDRESS res, SINGLE angle) EXTERNAL
-  DECLARE STRUCT MagMat4 *r
+SUB MaggieMatRotateX(ADDRESS res, SINGLE angle) EXTERNAL
+  DECLARE STRUCT MaggieMat4 *r
   SINGLE s, c
   r = res
   s = SIN(angle) : c = COS(angle)
@@ -371,8 +371,8 @@ SUB MagMatRotateX(ADDRESS res, SINGLE angle) EXTERNAL
   r->m21 = -s : r->m22 = c
 END SUB
 
-SUB MagMatRotateY(ADDRESS res, SINGLE angle) EXTERNAL
-  DECLARE STRUCT MagMat4 *r
+SUB MaggieMatRotateY(ADDRESS res, SINGLE angle) EXTERNAL
+  DECLARE STRUCT MaggieMat4 *r
   SINGLE s, c
   r = res
   s = SIN(angle) : c = COS(angle)
@@ -384,8 +384,8 @@ SUB MagMatRotateY(ADDRESS res, SINGLE angle) EXTERNAL
   r->m20 = s : r->m22 = c
 END SUB
 
-SUB MagMatRotateZ(ADDRESS res, SINGLE angle) EXTERNAL
-  DECLARE STRUCT MagMat4 *r
+SUB MaggieMatRotateZ(ADDRESS res, SINGLE angle) EXTERNAL
+  DECLARE STRUCT MaggieMat4 *r
   SINGLE s, c
   r = res
   s = SIN(angle) : c = COS(angle)
@@ -397,8 +397,8 @@ SUB MagMatRotateZ(ADDRESS res, SINGLE angle) EXTERNAL
   r->m10 = s : r->m11 = c
 END SUB
 
-SUB MagMatTranslate(ADDRESS res, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
-  DECLARE STRUCT MagMat4 *r
+SUB MaggieMatTranslate(ADDRESS res, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+  DECLARE STRUCT MaggieMat4 *r
   r = res
   r->m00 = 1.0 : r->m01 = 0.0 : r->m02 = 0.0 : r->m03 = 0.0
   r->m10 = 0.0 : r->m11 = 1.0 : r->m12 = 0.0 : r->m13 = 0.0
@@ -410,9 +410,9 @@ END SUB
 {* fov is the horizontal field of view in degrees, aspect is
    height / width of the render target. The library uses a 16 bit
    w-buffer, so keep zNear and zFar tight when depth buffering. *}
-SUB MagMatPerspective(ADDRESS res, SINGLE fov, SINGLE aspect, ~
+SUB MaggieMatPerspective(ADDRESS res, SINGLE fov, SINGLE aspect, ~
                       SINGLE zNear, SINGLE zFar) EXTERNAL
-  DECLARE STRUCT MagMat4 *r
+  DECLARE STRUCT MaggieMat4 *r
   SINGLE half, w
   r = res
   half = fov * 0.5 * 3.1415927 / 180.0
@@ -431,11 +431,11 @@ END SUB
 
 {* Combines two transforms: res applies mb first, then ma.
    res may be ma or mb. *}
-SUB MagMatMul(ADDRESS res, ADDRESS ma, ADDRESS mb) EXTERNAL
-  DECLARE STRUCT MagMat4 *r
-  DECLARE STRUCT MagMat4 *a
-  DECLARE STRUCT MagMat4 *b
-  DECLARE STRUCT MagMat4 t
+SUB MaggieMatMul(ADDRESS res, ADDRESS ma, ADDRESS mb) EXTERNAL
+  DECLARE STRUCT MaggieMat4 *r
+  DECLARE STRUCT MaggieMat4 *a
+  DECLARE STRUCT MaggieMat4 *b
+  DECLARE STRUCT MaggieMat4 t
   a = ma : b = mb
   t->m00 = a->m00 * b->m00 + a->m10 * b->m01 + a->m20 * b->m02 + a->m30 * b->m03
   t->m01 = a->m01 * b->m00 + a->m11 * b->m01 + a->m21 * b->m02 + a->m31 * b->m03

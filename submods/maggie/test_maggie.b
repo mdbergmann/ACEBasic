@@ -23,9 +23,9 @@ DECLARE FUNCTION CloseLibrary( ADDRESS libBase ) LIBRARY exec
 
 DECLARE STRUCT MaggieVertex *vp
 DECLARE STRUCT MaggieSpriteVertex *sp
-DECLARE STRUCT MagMat4 ma
-DECLARE STRUCT MagMat4 mb
-DECLARE STRUCT MagMat4 mc
+DECLARE STRUCT MaggieMat4 ma
+DECLARE STRUCT MaggieMat4 mb
+DECLARE STRUCT MaggieMat4 mc
 
 ADDRESS vtxMem, sprMem, idxMem, texMem, zbuf, libBase, p
 ADDRESS lightAddr
@@ -87,34 +87,34 @@ NEXT
 {* --- Matrix helpers (no library needed) --- *}
 PRINT "T1b: matrix helpers"
 
-TkAssertEq&(SIZEOF(MagMat4), 64, "SIZEOF(MagMat4) = 64")
+TkAssertEq&(SIZEOF(MaggieMat4), 64, "SIZEOF(MaggieMat4) = 64")
 
-MagMatIdentity(ma)
+MaggieMatIdentity(ma)
 TkAssertEqFloat(ma->m00, 1.0, "identity m00")
 TkAssertEqFloat(ma->m11, 1.0, "identity m11")
 TkAssertEqFloat(ma->m01, 0.0, "identity m01")
 TkAssertEqFloat(ma->m33, 1.0, "identity m33")
 
-MagMatTranslate(ma, 1.0, 2.0, 3.0)
+MaggieMatTranslate(ma, 1.0, 2.0, 3.0)
 TkAssertEqFloat(ma->m30, 1.0, "translate m30 = x")
 TkAssertEqFloat(ma->m31, 2.0, "translate m31 = y")
 TkAssertEqFloat(ma->m32, 3.0, "translate m32 = z")
 TkAssertEq&(PEEKL(ma + 56), &H40400000, "m32 is at byte 56")
 
 {* 90 degrees *}
-MagMatRotateX(mb, 1.5707963)
+MaggieMatRotateX(mb, 1.5707963)
 TkAssertEqFloat(mb->m11, 0.0, "rotateX m11 = cos")
 TkAssertEqFloat(mb->m12, 1.0, "rotateX m12 = sin")
 TkAssertEqFloat(mb->m21, -1.0, "rotateX m21 = -sin")
-MagMatRotateY(mb, 1.5707963)
+MaggieMatRotateY(mb, 1.5707963)
 TkAssertEqFloat(mb->m02, -1.0, "rotateY m02 = -sin")
 TkAssertEqFloat(mb->m20, 1.0, "rotateY m20 = sin")
-MagMatRotateZ(mb, 1.5707963)
+MaggieMatRotateZ(mb, 1.5707963)
 TkAssertEqFloat(mb->m01, -1.0, "rotateZ m01 = -sin")
 TkAssertEqFloat(mb->m10, 1.0, "rotateZ m10 = sin")
 
 {* 90 degree field of view: w = 1 *}
-MagMatPerspective(mb, 90.0, 0.5, 1.0, 11.0)
+MaggieMatPerspective(mb, 90.0, 0.5, 1.0, 11.0)
 TkAssertEqFloat(mb->m00, 1.0, "perspective m00 = w")
 TkAssertEqFloat(mb->m11, 2.0, "perspective m11 = w / aspect")
 TkAssertEqFloat(mb->m22, 1.1, "perspective m22")
@@ -123,25 +123,25 @@ TkAssertEqFloat(mb->m23, 1.0, "perspective m23")
 TkAssertEqFloat(mb->m33, 0.0, "perspective m33")
 
 {* translate(1,2,3) * translate(10,20,30) = translate(11,22,33) *}
-MagMatTranslate(ma, 1.0, 2.0, 3.0)
-MagMatTranslate(mb, 10.0, 20.0, 30.0)
-MagMatMul(mc, ma, mb)
+MaggieMatTranslate(ma, 1.0, 2.0, 3.0)
+MaggieMatTranslate(mb, 10.0, 20.0, 30.0)
+MaggieMatMul(mc, ma, mb)
 TkAssertEqFloat(mc->m30, 11.0, "mul: translations add (x)")
 TkAssertEqFloat(mc->m32, 33.0, "mul: translations add (z)")
 TkAssertEqFloat(mc->m00, 1.0, "mul: diagonal stays 1")
 
-{* MagMatMul(res, a, b) applies b first, then a.
+{* MaggieMatMul(res, a, b) applies b first, then a.
    Rotate by 90 degrees around y, then move 5 along z: *}
-MagMatRotateY(ma, 1.5707963)
-MagMatTranslate(mb, 0.0, 0.0, 5.0)
-MagMatMul(mc, mb, ma)
+MaggieMatRotateY(ma, 1.5707963)
+MaggieMatTranslate(mb, 0.0, 0.0, 5.0)
+MaggieMatMul(mc, mb, ma)
 TkAssertEqFloat(mc->m02, -1.0, "mul rotate, move: rotation kept")
 TkAssertEqFloat(mc->m32, 5.0, "mul rotate, move: z = 5")
 TkAssertEqFloat(mc->m30, 0.0, "mul rotate, move: x = 0")
 
 {* Move first, then rotate: the offset is rotated from z to x.
    The result may be one of the operands. *}
-MagMatMul(ma, ma, mb)
+MaggieMatMul(ma, ma, mb)
 TkAssertEqFloat(ma->m02, -1.0, "mul move, rotate: rotation kept")
 TkAssertEqFloat(ma->m30, 5.0, "mul move, rotate: x = 5")
 TkAssertEqFloat(ma->m32, 0.0, "mul move, rotate: z = 0")
@@ -149,9 +149,9 @@ TkAssertEqFloat(ma->m32, 0.0, "mul move, rotate: z = 0")
 {* --- Part 2: library calls --- *}
 PRINT "T2: maggie.library"
 
-{* MagOpen opens the library for the module's wrappers and, unlike
+{* MaggieOpen opens the library for the module's wrappers and, unlike
    LIBRARY, returns instead of exiting when the library is missing. *}
-IF MagOpen = 0 THEN
+IF MaggieOpen = 0 THEN
   PRINT "SKIPPED: maggie.library not installed"
   GOTO done
 END IF
@@ -253,7 +253,7 @@ IF iBuf% <> MAG_INVALID_HANDLE THEN magFreeIndexBuffer(iBuf%)
 IF vBuf% <> MAG_INVALID_HANDLE THEN magFreeVertexBuffer(vBuf%)
 
 LIBRARY CLOSE "maggie.library"
-MagClose
+MaggieClose
 
 done:
 TkSummary

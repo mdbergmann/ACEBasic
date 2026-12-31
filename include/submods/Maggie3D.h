@@ -30,14 +30,14 @@
  *
  *   REM #using ace:submods/maggie/maggie.o
  *   ...
- *   IF MagOpen THEN          ' 0 if maggie.library is missing
+ *   IF MaggieOpen THEN          ' 0 if maggie.library is missing
  *     LIBRARY "maggie.library"
  *     ...
  *     LIBRARY CLOSE "maggie.library"
- *     MagClose
+ *     MaggieClose
  *   END IF
  *
- * MagOpen does not exit the program when the library is missing, so it
+ * MaggieOpen does not exit the program when the library is missing, so it
  * also serves as the availability check before LIBRARY.
  *
  * Notes:
@@ -141,8 +141,8 @@ STRUCT MaggieSpriteVertex
 END STRUCT
 
 {* 4x4 matrix, 64 bytes: row i, column j is member m<i><j>. Pass a
-   DECLARE STRUCT MagMat4 variable itself where an ADDRESS is wanted. *}
-STRUCT MagMat4
+   DECLARE STRUCT MaggieMat4 variable itself where an ADDRESS is wanted. *}
+STRUCT MaggieMat4
   SINGLE m00
   SINGLE m01
   SINGLE m02
@@ -236,22 +236,22 @@ DECLARE FUNCTION magSetLightColour( LONGINT light, LONGINT colour ) LIBRARY magg
 {* --- maggie module (submods/maggie/maggie.o) --- *}
 
 {* Matrix helpers, after maggie.library's maggie_vec.h. They need no
-   MagOpen, but ACE 3.0.1 or later. Angles in radians. MagMatPerspective: fov is the horizontal
+   MaggieOpen, but ACE 3.0.1 or later. Angles in radians. MaggieMatPerspective: fov is the horizontal
    field of view in degrees, aspect is height / width of the target.
-   MagMatMul: res applies mb first, then ma; res may be ma or mb. *}
-DECLARE SUB MagMatIdentity(ADDRESS res) EXTERNAL
-DECLARE SUB MagMatRotateX(ADDRESS res, SINGLE angle) EXTERNAL
-DECLARE SUB MagMatRotateY(ADDRESS res, SINGLE angle) EXTERNAL
-DECLARE SUB MagMatRotateZ(ADDRESS res, SINGLE angle) EXTERNAL
-DECLARE SUB MagMatTranslate(ADDRESS res, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
-DECLARE SUB MagMatPerspective(ADDRESS res, SINGLE fov, SINGLE aspect, ~
+   MaggieMatMul: res applies mb first, then ma; res may be ma or mb. *}
+DECLARE SUB MaggieMatIdentity(ADDRESS res) EXTERNAL
+DECLARE SUB MaggieMatRotateX(ADDRESS res, SINGLE angle) EXTERNAL
+DECLARE SUB MaggieMatRotateY(ADDRESS res, SINGLE angle) EXTERNAL
+DECLARE SUB MaggieMatRotateZ(ADDRESS res, SINGLE angle) EXTERNAL
+DECLARE SUB MaggieMatTranslate(ADDRESS res, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+DECLARE SUB MaggieMatPerspective(ADDRESS res, SINGLE fov, SINGLE aspect, ~
                               SINGLE zNear, SINGLE zFar) EXTERNAL
-DECLARE SUB MagMatMul(ADDRESS res, ADDRESS ma, ADDRESS mb) EXTERNAL
+DECLARE SUB MaggieMatMul(ADDRESS res, ADDRESS ma, ADDRESS mb) EXTERNAL
 
 {* Opens maggie.library for the SUBs below. Returns -1, or 0 if the
    library is not available. *}
-DECLARE SUB LONGINT MagOpen EXTERNAL
-DECLARE SUB MagClose EXTERNAL
+DECLARE SUB LONGINT MaggieOpen EXTERNAL
+DECLARE SUB MaggieClose EXTERNAL
 
 {* Immediate mode: magVertex submits a vertex with the current normal,
    texture coordinate and colour. texReg must be 0. *}
