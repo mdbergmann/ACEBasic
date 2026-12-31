@@ -357,7 +357,7 @@ class AceConverter < ManualConverter
     output << '@NODE MAIN "Main Menu"'
     output << ''
     output << '			       +------------+'
-    output << '			       | ACE v3.0.1 |'
+    output << '			       | ACE v3.1.0 |'
     output << '			       +------------+'
     output << ''
 
