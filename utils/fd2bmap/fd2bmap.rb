@@ -5,12 +5,11 @@
 #   ruby fd2bmap.rb [--prefix old=new] <file.fd> <file.bmap>
 #
 # Example:
-#   ruby utils/fd2bmap/fd2bmap.rb submods/maggie/maggie_lib.fd bmaps/maggie.bmap
+#   ruby utils/fd2bmap/fd2bmap.rb --prefix mag=Maggie maggie.fd bmaps/maggie.bmap
 #
 # --prefix old=new replaces the prefix "old" of function names by "new"
-# in the bmap ("--prefix mag=Maggie": magVertex becomes MaggieVertex),
-# for an FD file that should stay as it is. Names that do not start with
-# "old" followed by an upper case letter are left alone.
+# in the bmap (magVertex becomes MaggieVertex). Names that do not start
+# with "old" followed by an upper case letter are left alone.
 #
 # This is a host-side port of fd2bmap.b. It writes the same format:
 #
