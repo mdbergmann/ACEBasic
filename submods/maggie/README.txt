@@ -141,11 +141,11 @@ Build the module from the submods/maggie/ directory:
 Regenerating the bmap
 ---------------------
 
-maggie_lib.fd is the unmodified fd/maggie.fd from MaggieLibrary. On the
-host, from the repository root:
+maggie_lib.fd is fd/maggie.fd from MaggieLibrary with the function
+names changed from "mag..." to "Maggie...". On the host, from the
+repository root:
 
-  ruby utils/fd2bmap/fd2bmap.rb --prefix mag=Maggie \
-       submods/maggie/maggie_lib.fd bmaps/maggie.bmap
+  ruby utils/fd2bmap/fd2bmap.rb submods/maggie/maggie_lib.fd bmaps/maggie.bmap
 
 The Amiga-side fd2bmap stops at the FPU-register entries; the Ruby
 version skips them and keeps the offsets of the following functions.
@@ -168,7 +168,7 @@ ACE BASIC and under ACE's license.
 
 Parts of it come from MaggieLibrary, which is MIT licensed by its
 author ("Copyright (c) 2024 Full Panic" is the notice in its LICENSE
-file): maggie_lib.fd is an unmodified copy of its fd/maggie.fd, the
+file): maggie_lib.fd is its fd/maggie.fd with renamed functions, the
 constants and vertex structs in Maggie3D.h are transcribed from its
 headers, and the matrix helpers follow its maggie_vec.h. The MIT
 license asks that its notice stays with copies of the software, so it
