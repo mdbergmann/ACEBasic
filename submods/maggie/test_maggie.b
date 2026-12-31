@@ -158,23 +158,23 @@ END IF
 
 LIBRARY "maggie.library"
 
-zbuf = magGetDepthBuffer
-TkAssertTrue(zbuf <> 0, "magGetDepthBuffer returns a buffer")
+zbuf = MaggieGetDepthBuffer
+TkAssertTrue(zbuf <> 0, "MaggieGetDepthBuffer returns a buffer")
 
 PRINT "T3: vertex buffer"
-vBuf% = magAllocateVertexBuffer(3)
-TkAssertTrue(vBuf% <> MAG_INVALID_HANDLE, "magAllocateVertexBuffer")
-IF vBuf% <> MAG_INVALID_HANDLE THEN
-  magUploadVertexBuffer(vBuf%, vtxMem, 0, 3)
-  magSetVertexBuffer(vBuf%)
+vBuf% = MaggieAllocateVertexBuffer(3)
+TkAssertTrue(vBuf% <> MAGGIE_INVALID_HANDLE, "MaggieAllocateVertexBuffer")
+IF vBuf% <> MAGGIE_INVALID_HANDLE THEN
+  MaggieUploadVertexBuffer(vBuf%, vtxMem, 0, 3)
+  MaggieSetVertexBuffer(vBuf%)
 END IF
 
 PRINT "T4: index buffer"
-iBuf% = magAllocateIndexBuffer(3)
-TkAssertTrue(iBuf% <> MAG_INVALID_HANDLE, "magAllocateIndexBuffer")
-IF iBuf% <> MAG_INVALID_HANDLE THEN
-  magUploadIndexBuffer(iBuf%, idxMem, 0, 3)
-  magSetIndexBuffer(iBuf%)
+iBuf% = MaggieAllocateIndexBuffer(3)
+TkAssertTrue(iBuf% <> MAGGIE_INVALID_HANDLE, "MaggieAllocateIndexBuffer")
+IF iBuf% <> MAGGIE_INVALID_HANDLE THEN
+  MaggieUploadIndexBuffer(iBuf%, idxMem, 0, 3)
+  MaggieSetIndexBuffer(iBuf%)
 END IF
 
 PRINT "T5: texture"
@@ -183,27 +183,27 @@ texMem = ALLOC(32& * 32& * 3)
 FOR i% = 0 TO 767
   POKEL texMem + CLNG(i%) * 4, &HFFFFFFFF
 NEXT
-tex% = magAllocateTexture(5)
-TkAssertTrue(tex% <> MAG_INVALID_HANDLE, "magAllocateTexture(5)")
-IF tex% <> MAG_INVALID_HANDLE THEN
-  magUploadTexture(tex%, 5, texMem, MAG_TEXFMT_RGB)
+tex% = MaggieAllocateTexture(5)
+TkAssertTrue(tex% <> MAGGIE_INVALID_HANDLE, "MaggieAllocateTexture(5)")
+IF tex% <> MAGGIE_INVALID_HANDLE THEN
+  MaggieUploadTexture(tex%, 5, texMem, MAGGIE_TEXFMT_RGB)
 END IF
 
 PRINT "T6: scene lock"
-magBeginScene
-magSetDrawMode(MAG_DRAWMODE_DEPTHBUFFER OR MAG_DRAWMODE_BILINEAR)
-magEndScene
-TkAssertTrue(1 = 1, "magBeginScene/magEndScene returned")
+MaggieBeginScene
+MaggieSetDrawMode(MAGGIE_DRAWMODE_DEPTHBUFFER OR MAGGIE_DRAWMODE_BILINEAR)
+MaggieEndScene
+TkAssertTrue(1 = 1, "MaggieBeginScene/MaggieEndScene returned")
 
 PRINT "T7: FPU-register wrappers"
-magSetLightType(1, MAG_LIGHT_SPOT)
-magSetLightPosition(1, 1234.5, -6789.25, 4321.125)
-magSetLightDirection(1, 0.125, -0.375, 0.90625)
-magSetLightCone(1, 0.4375)
-magSetLightAttenuation(1, 777.75)
-magNormal(0.0, 0.0, -1.0)
-magTexCoord(0, 0.5, 0.25)
-magTexCoord3(0, 0.5, 0.25, 1.0)
+MaggieSetLightType(1, MAGGIE_LIGHT_SPOT)
+MaggieSetLightPosition(1, 1234.5, -6789.25, 4321.125)
+MaggieSetLightDirection(1, 0.125, -0.375, 0.90625)
+MaggieSetLightCone(1, 0.4375)
+MaggieSetLightAttenuation(1, 777.75)
+MaggieNormal(0.0, 0.0, -1.0)
+MaggieTexCoord(0, 0.5, 0.25)
+MaggieTexCoord3(0, 0.5, 0.25, 1.0)
 TkAssertTrue(1 = 1, "light, normal and texcoord wrappers returned")
 
 {* The library keeps the light state in its base structure. Find the
@@ -225,7 +225,7 @@ IF libBase <> 0 THEN
     END IF
     ofs = ofs + 2
   WEND
-  TkAssertTrue(lightAddr <> 0, "magSetLightPosition: x, y, z stored in order")
+  TkAssertTrue(lightAddr <> 0, "MaggieSetLightPosition: x, y, z stored in order")
   IF lightAddr <> 0 THEN
     FOR ofs = -64 TO 64 STEP 2
       p = lightAddr + ofs
@@ -235,22 +235,22 @@ IF libBase <> 0 THEN
       IF PEEKL(p) = &H3EE00000 THEN foundPhi = -1
       IF PEEKL(p) = &H44427000 THEN foundAtt = -1
     NEXT
-    TkAssertTrue(foundDir, "magSetLightDirection: x, y, z stored in order")
-    TkAssertTrue(foundPhi, "magSetLightCone: phi stored")
-    TkAssertTrue(foundAtt, "magSetLightAttenuation: value stored")
+    TkAssertTrue(foundDir, "MaggieSetLightDirection: x, y, z stored in order")
+    TkAssertTrue(foundPhi, "MaggieSetLightCone: phi stored")
+    TkAssertTrue(foundAtt, "MaggieSetLightAttenuation: value stored")
   END IF
   CloseLibrary(libBase)
 END IF
-magSetLightType(1, MAG_LIGHT_OFF)
+MaggieSetLightType(1, MAGGIE_LIGHT_OFF)
 
 {* The wrappers must leave the caller's variables intact. *}
 TkAssertEq&(PEEKL(vtxMem), &H3F800000, "caller state intact after wrappers")
-TkAssertTrue(vBuf% <> MAG_INVALID_HANDLE, "handle variable intact after wrappers")
+TkAssertTrue(vBuf% <> MAGGIE_INVALID_HANDLE, "handle variable intact after wrappers")
 
 {* Buffers and textures are global to the library: free them. *}
-IF tex%  <> MAG_INVALID_HANDLE THEN magFreeTexture(tex%)
-IF iBuf% <> MAG_INVALID_HANDLE THEN magFreeIndexBuffer(iBuf%)
-IF vBuf% <> MAG_INVALID_HANDLE THEN magFreeVertexBuffer(vBuf%)
+IF tex%  <> MAGGIE_INVALID_HANDLE THEN MaggieFreeTexture(tex%)
+IF iBuf% <> MAGGIE_INVALID_HANDLE THEN MaggieFreeIndexBuffer(iBuf%)
+IF vBuf% <> MAGGIE_INVALID_HANDLE THEN MaggieFreeVertexBuffer(vBuf%)
 
 LIBRARY CLOSE "maggie.library"
 MaggieClose

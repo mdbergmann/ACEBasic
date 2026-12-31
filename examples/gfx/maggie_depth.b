@@ -5,8 +5,8 @@ REM #using ace:submods/maggie/maggie.o
 **
 ** Like maggie_cube.b, but draws the cube twice per frame with different
 ** world matrices. The cubes cut through each other, which only looks
-** right with MAG_DRAWMODE_DEPTHBUFFER: the library keeps a 16 bit
-** depth buffer of its own that is cleared with MAG_CLEAR_DEPTH.
+** right with MAGGIE_DRAWMODE_DEPTHBUFFER: the library keeps a 16 bit
+** depth buffer of its own that is cleared with MAGGIE_CLEAR_DEPTH.
 **
 ** Requires: Vampire with maggie.library, an RTG Workbench screen.
 **
@@ -76,7 +76,7 @@ DATA  1, 1,-1,  1, 0, 0,  1,0
 DATA  1, 1, 1,  1, 0, 0,  0,0
 DATA  1,-1, 1,  1, 0, 0,  0,1
 
-{* --- Six quads, separated by MAG_POLY_END (-1) --- *}
+{* --- Six quads, separated by MAGGIE_POLY_END (-1) --- *}
 DATA  0, 1, 2, 3,-1
 DATA  4, 5, 6, 7,-1
 DATA  8, 9,10,11,-1
@@ -113,10 +113,10 @@ FOR i% = 0 TO NINDX - 1
   READ idx%(i%)
 NEXT
 
-vBuf% = magAllocateVertexBuffer(NVERTS)
-iBuf% = magAllocateIndexBuffer(NINDX)
-magUploadVertexBuffer(vBuf%, vtxMem, 0, NVERTS)
-magUploadIndexBuffer(iBuf%, VARPTR(idx%(0)), 0, NINDX)
+vBuf% = MaggieAllocateVertexBuffer(NVERTS)
+iBuf% = MaggieAllocateIndexBuffer(NINDX)
+MaggieUploadVertexBuffer(vBuf%, vtxMem, 0, NVERTS)
+MaggieUploadIndexBuffer(iBuf%, VARPTR(idx%(0)), 0, NINDX)
 
 {* --- 64x64 RGB checker texture. The library compresses it. --- *}
 texMem = ALLOC(64& * 64& * 3&)
@@ -131,16 +131,16 @@ FOR ty = 0 TO 63
     p = p + 3
   NEXT
 NEXT
-tex% = magAllocateTexture(TEXLOG2)
-magUploadTexture(tex%, TEXLOG2, texMem, MAG_TEXFMT_RGB)
+tex% = MaggieAllocateTexture(TEXLOG2)
+MaggieUploadTexture(tex%, TEXLOG2, texMem, MAGGIE_TEXFMT_RGB)
 
 {* --- Static matrices. Near and far are kept tight: the depth
        buffer has only 16 bits. --- *}
 MaggieMatTranslate(view, 0.0, 0.0, 5.0)
 MaggieMatPerspective(proj, 60.0, CSNG(YRES) / CSNG(XRES), 1.0, 20.0)
 
-drawMode = MAG_DRAWMODE_32BIT OR MAG_DRAWMODE_BILINEAR OR MAG_DRAWMODE_LIGHTING
-drawMode = drawMode OR MAG_DRAWMODE_DEPTHBUFFER
+drawMode = MAGGIE_DRAWMODE_32BIT OR MAGGIE_DRAWMODE_BILINEAR OR MAGGIE_DRAWMODE_LIGHTING
+drawMode = drawMode OR MAGGIE_DRAWMODE_DEPTHBUFFER
 
 {* --- Window and frame buffer --- *}
 frameMem = ALLOC(CLNG(XRES) * CLNG(YRES) * 4&)
@@ -157,26 +157,26 @@ running% = -1
 t0 = TIMER
 
 WHILE running%
-  magBeginScene
-  magSetDrawMode(drawMode)
-  magSetScreenMemory(frameMem, XRES, YRES)
-  magClearColour(&H00203050)
-  magClear(MAG_CLEAR_COLOUR OR MAG_CLEAR_DEPTH)
+  MaggieBeginScene
+  MaggieSetDrawMode(drawMode)
+  MaggieSetScreenMemory(frameMem, XRES, YRES)
+  MaggieClearColour(&H00203050)
+  MaggieClear(MAGGIE_CLEAR_COLOUR OR MAGGIE_CLEAR_DEPTH)
 
-  magSetViewMatrix(view)
-  magSetPerspectiveMatrix(proj)
+  MaggieSetViewMatrix(view)
+  MaggieSetPerspectiveMatrix(proj)
 
-  magSetLightPosition(0, 0.0, 0.0, -10.0)
-  magSetLightDirection(0, 0.0, 0.0, 1.0)
-  magSetLightColour(0, &H00FFFFFF)
-  magSetLightAttenuation(0, 90.0)
-  magSetLightType(0, MAG_LIGHT_POINT)
-  magSetLightColour(1, &H00101010)
-  magSetLightType(1, MAG_LIGHT_AMBIENT)
+  MaggieSetLightPosition(0, 0.0, 0.0, -10.0)
+  MaggieSetLightDirection(0, 0.0, 0.0, 1.0)
+  MaggieSetLightColour(0, &H00FFFFFF)
+  MaggieSetLightAttenuation(0, 90.0)
+  MaggieSetLightType(0, MAGGIE_LIGHT_POINT)
+  MaggieSetLightColour(1, &H00101010)
+  MaggieSetLightType(1, MAGGIE_LIGHT_AMBIENT)
 
-  magSetTexture(0, tex%)
-  magSetVertexBuffer(vBuf%)
-  magSetIndexBuffer(iBuf%)
+  MaggieSetTexture(0, tex%)
+  MaggieSetVertexBuffer(vBuf%)
+  MaggieSetIndexBuffer(iBuf%)
 
   {* First cube: rotate, then move left. MaggieMatMul applies its last
      matrix first. *}
@@ -185,8 +185,8 @@ WHILE running%
   MaggieMatMul(world, rotA, rotB)
   MaggieMatTranslate(move, -0.7, 0.0, 0.0)
   MaggieMatMul(world, move, world)
-  magSetWorldMatrix(world)
-  magDrawIndexedPolygons(0, NVERTS, 0, NINDX)
+  MaggieSetWorldMatrix(world)
+  MaggieDrawIndexedPolygons(0, NVERTS, 0, NINDX)
 
   {* Second cube: the other way round, moved right, into the first *}
   MaggieMatRotateY(rotA, -angle)
@@ -194,10 +194,10 @@ WHILE running%
   MaggieMatMul(world, rotA, rotB)
   MaggieMatTranslate(move, 0.7, 0.0, 0.0)
   MaggieMatMul(world, move, world)
-  magSetWorldMatrix(world)
-  magDrawIndexedPolygons(0, NVERTS, 0, NINDX)
+  MaggieSetWorldMatrix(world)
+  MaggieDrawIndexedPolygons(0, NVERTS, 0, NINDX)
 
-  magEndScene
+  MaggieEndScene
 
   WritePixelArray(frameMem, 0, 0, CLNG(XRES) * 4&, rp, borderLeft, borderTop, ~
                   XRES, YRES, RECTFMT_ARGB)
@@ -212,9 +212,9 @@ WEND
 
 t1 = TIMER
 
-magFreeTexture(tex%)
-magFreeIndexBuffer(iBuf%)
-magFreeVertexBuffer(vBuf%)
+MaggieFreeTexture(tex%)
+MaggieFreeIndexBuffer(iBuf%)
+MaggieFreeVertexBuffer(vBuf%)
 
 WINDOW CLOSE 1
 LIBRARY CLOSE "cybergraphics.library"

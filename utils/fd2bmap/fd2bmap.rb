@@ -2,10 +2,15 @@
 # fd2bmap.rb - Convert an Amiga .fd file to an ACE .bmap file (host side)
 #
 # Usage:
-#   ruby fd2bmap.rb <file.fd> <file.bmap>
+#   ruby fd2bmap.rb [--prefix old=new] <file.fd> <file.bmap>
 #
 # Example:
-#   ruby utils/fd2bmap/fd2bmap.rb submods/maggie/maggie_lib.fd bmaps/maggie.bmap
+#   ruby utils/fd2bmap/fd2bmap.rb --prefix mag=Maggie \
+#        submods/maggie/maggie_lib.fd bmaps/maggie.bmap
+#
+# --prefix old=new replaces the prefix "old" of function names by "new"
+# in the bmap (magVertex becomes MaggieVertex). Names that do not start
+# with "old" followed by an upper case letter are left alone.
 #
 # This is a host-side port of fd2bmap.b. It writes the same format:
 #
@@ -40,8 +45,15 @@ def parse_regs(regs, line_no)
   bytes
 end
 
+prefix_old = prefix_new = nil
+if ARGV[0] == '--prefix'
+  ARGV.shift
+  prefix_old, prefix_new = (ARGV.shift || '').split('=', 2)
+  abort '--prefix needs old=new' if prefix_old.to_s.empty? || prefix_new.to_s.empty?
+end
+
 if ARGV.length != 2
-  abort "usage: #{File.basename($0)} <file.fd> <file.bmap>"
+  abort "usage: #{File.basename($0)} [--prefix old=new] <file.fd> <file.bmap>"
 end
 
 src, dest = ARGV
@@ -66,6 +78,9 @@ File.readlines(src, chomp: true).each_with_index do |line, idx|
   fail_at(line_no, 'malformed function entry') unless m
 
   name = m[1]
+  if prefix_old && name =~ /\A#{Regexp.escape(prefix_old)}(?=[A-Z])/
+    name = prefix_new + name[prefix_old.length..]
+  end
   regs = (m[3] || '').gsub(/\s+/, '').upcase
   bytes = parse_regs(regs, line_no)
 

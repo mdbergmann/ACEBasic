@@ -17,7 +17,7 @@
 ** Requires: maggie.library, a CPU with FPU (Vampire 68080).
 **
 ** Each wrapper passes its parameters through module-level variables
-** (BSS names _modv__MAG*), so the wrappers are not reentrant.
+** (BSS names _modv__MAGGIE*), so the wrappers are not reentrant.
 *}
 
 { ============== Types ============== }
@@ -43,46 +43,46 @@ END STRUCT
 
 { ============== Module state ============== }
 
-LONGINT _magBase         ' maggie.library base, 0 = not open
+LONGINT _maggieBase         ' maggie.library base, 0 = not open
 
 ' ASSEM register transfer variables
-LONGINT _magA0
-LONGINT _magA1
-LONGINT _magD0
-LONGINT _magD1
-SINGLE  _magF0
-SINGLE  _magF1
-SINGLE  _magF2
+LONGINT _maggieA0
+LONGINT _maggieA1
+LONGINT _maggieD0
+LONGINT _maggieD1
+SINGLE  _maggieF0
+SINGLE  _maggieF1
+SINGLE  _maggieF2
 
 { ============== Internal: exec library calls ============== }
 
 SUB LONGINT _MaggieExecOpenLib(ADDRESS libName, LONGINT ver)
-  SHARED _magA1, _magD0
+  SHARED _maggieA1, _maggieD0
 
-  _magA1 = libName
-  _magD0 = ver
+  _maggieA1 = libName
+  _maggieD0 = ver
 
   ASSEM
     movem.l d0-d1/a0-a1/a6,-(sp)
-    move.l  _modv__MAGA1,a1
-    move.l  _modv__MAGD0,d0
+    move.l  _modv__MAGGIEA1,a1
+    move.l  _modv__MAGGIED0,d0
     move.l  4,a6
     jsr     -552(a6)
-    move.l  d0,_modv__MAGD0
+    move.l  d0,_modv__MAGGIED0
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 
-  _MaggieExecOpenLib = _magD0
+  _MaggieExecOpenLib = _maggieD0
 END SUB
 
 SUB _MaggieExecCloseLib(ADDRESS libBase)
-  SHARED _magA1
+  SHARED _maggieA1
 
-  _magA1 = libBase
+  _maggieA1 = libBase
 
   ASSEM
     movem.l d0-d1/a0-a1/a6,-(sp)
-    move.l  _modv__MAGA1,a1
+    move.l  _modv__MAGGIEA1,a1
     move.l  4,a6
     jsr     -414(a6)
     movem.l (sp)+,d0-d1/a0-a1/a6
@@ -94,13 +94,13 @@ END SUB
 {* Open maggie.library for the wrappers. Returns -1 on success, 0 if
    the library is not available. Safe to call more than once. *}
 SUB LONGINT MaggieOpen EXTERNAL
-  SHARED _magBase
+  SHARED _maggieBase
 
-  IF _magBase = 0 THEN
-    _magBase = _MaggieExecOpenLib(SADD("maggie.library" + CHR$(0)), 0&)
+  IF _maggieBase = 0 THEN
+    _maggieBase = _MaggieExecOpenLib(SADD("maggie.library" + CHR$(0)), 0&)
   END IF
 
-  IF _magBase = 0 THEN
+  IF _maggieBase = 0 THEN
     MaggieOpen = 0
   ELSE
     MaggieOpen = -1
@@ -108,233 +108,233 @@ SUB LONGINT MaggieOpen EXTERNAL
 END SUB
 
 SUB MaggieClose EXTERNAL
-  SHARED _magBase
+  SHARED _maggieBase
 
-  IF _magBase <> 0 THEN
-    _MaggieExecCloseLib(_magBase)
-    _magBase = 0
+  IF _maggieBase <> 0 THEN
+    _MaggieExecCloseLib(_maggieBase)
+    _maggieBase = 0
   END IF
 END SUB
 
 { ============== FPU-register wrappers ============== }
 
-SUB magVertex(SINGLE x, SINGLE y, SINGLE z) EXTERNAL
-  SHARED _magBase, _magF0, _magF1, _magF2
+SUB MaggieVertex(SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+  SHARED _maggieBase, _maggieF0, _maggieF1, _maggieF2
 
-  IF _magBase = 0 THEN EXIT SUB
+  IF _maggieBase = 0 THEN EXIT SUB
 
-  _magF0 = x
-  _magF1 = y
-  _magF2 = z
+  _maggieF0 = x
+  _maggieF1 = y
+  _maggieF2 = z
 
   ASSEM
     machine 68040
     movem.l d0-d1/a0-a1/a6,-(sp)
     fmovem.x fp2,-(sp)
-    fmove.s _modv__MAGF0,fp0
-    fmove.s _modv__MAGF1,fp1
-    fmove.s _modv__MAGF2,fp2
-    move.l  _modv__MAGBASE,a6
+    fmove.s _modv__MAGGIEF0,fp0
+    fmove.s _modv__MAGGIEF1,fp1
+    fmove.s _modv__MAGGIEF2,fp2
+    move.l  _modv__MAGGIEBASE,a6
     jsr     -216(a6)
     fmovem.x (sp)+,fp2
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 END SUB
 
-SUB magNormal(SINGLE x, SINGLE y, SINGLE z) EXTERNAL
-  SHARED _magBase, _magF0, _magF1, _magF2
+SUB MaggieNormal(SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+  SHARED _maggieBase, _maggieF0, _maggieF1, _maggieF2
 
-  IF _magBase = 0 THEN EXIT SUB
+  IF _maggieBase = 0 THEN EXIT SUB
 
-  _magF0 = x
-  _magF1 = y
-  _magF2 = z
+  _maggieF0 = x
+  _maggieF1 = y
+  _maggieF2 = z
 
   ASSEM
     machine 68040
     movem.l d0-d1/a0-a1/a6,-(sp)
     fmovem.x fp2,-(sp)
-    fmove.s _modv__MAGF0,fp0
-    fmove.s _modv__MAGF1,fp1
-    fmove.s _modv__MAGF2,fp2
-    move.l  _modv__MAGBASE,a6
+    fmove.s _modv__MAGGIEF0,fp0
+    fmove.s _modv__MAGGIEF1,fp1
+    fmove.s _modv__MAGGIEF2,fp2
+    move.l  _modv__MAGGIEBASE,a6
     jsr     -222(a6)
     fmovem.x (sp)+,fp2
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 END SUB
 
-SUB magTexCoord(LONGINT texReg, SINGLE u, SINGLE v) EXTERNAL
-  SHARED _magBase, _magD0, _magF0, _magF1
+SUB MaggieTexCoord(LONGINT texReg, SINGLE u, SINGLE v) EXTERNAL
+  SHARED _maggieBase, _maggieD0, _maggieF0, _maggieF1
 
-  IF _magBase = 0 THEN EXIT SUB
+  IF _maggieBase = 0 THEN EXIT SUB
 
-  _magD0 = texReg
-  _magF0 = u
-  _magF1 = v
+  _maggieD0 = texReg
+  _maggieF0 = u
+  _maggieF1 = v
 
   ASSEM
     machine 68040
     movem.l d0-d1/a0-a1/a6,-(sp)
-    move.l  _modv__MAGD0,d0
-    fmove.s _modv__MAGF0,fp0
-    fmove.s _modv__MAGF1,fp1
-    move.l  _modv__MAGBASE,a6
+    move.l  _modv__MAGGIED0,d0
+    fmove.s _modv__MAGGIEF0,fp0
+    fmove.s _modv__MAGGIEF1,fp1
+    move.l  _modv__MAGGIEBASE,a6
     jsr     -228(a6)
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 END SUB
 
-SUB magTexCoord3(LONGINT texReg, SINGLE u, SINGLE v, SINGLE w) EXTERNAL
-  SHARED _magBase, _magD0, _magF0, _magF1, _magF2
+SUB MaggieTexCoord3(LONGINT texReg, SINGLE u, SINGLE v, SINGLE w) EXTERNAL
+  SHARED _maggieBase, _maggieD0, _maggieF0, _maggieF1, _maggieF2
 
-  IF _magBase = 0 THEN EXIT SUB
+  IF _maggieBase = 0 THEN EXIT SUB
 
-  _magD0 = texReg
-  _magF0 = u
-  _magF1 = v
-  _magF2 = w
+  _maggieD0 = texReg
+  _maggieF0 = u
+  _maggieF1 = v
+  _maggieF2 = w
 
   ASSEM
     machine 68040
     movem.l d0-d1/a0-a1/a6,-(sp)
     fmovem.x fp2,-(sp)
-    move.l  _modv__MAGD0,d0
-    fmove.s _modv__MAGF0,fp0
-    fmove.s _modv__MAGF1,fp1
-    fmove.s _modv__MAGF2,fp2
-    move.l  _modv__MAGBASE,a6
+    move.l  _modv__MAGGIED0,d0
+    fmove.s _modv__MAGGIEF0,fp0
+    fmove.s _modv__MAGGIEF1,fp1
+    fmove.s _modv__MAGGIEF2,fp2
+    move.l  _modv__MAGGIEBASE,a6
     jsr     -234(a6)
     fmovem.x (sp)+,fp2
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 END SUB
 
-SUB magSetLightPosition(LONGINT light, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
-  SHARED _magBase, _magD0, _magF0, _magF1, _magF2
+SUB MaggieSetLightPosition(LONGINT light, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+  SHARED _maggieBase, _maggieD0, _maggieF0, _maggieF1, _maggieF2
 
-  IF _magBase = 0 THEN EXIT SUB
+  IF _maggieBase = 0 THEN EXIT SUB
 
-  _magD0 = light
-  _magF0 = x
-  _magF1 = y
-  _magF2 = z
+  _maggieD0 = light
+  _maggieF0 = x
+  _maggieF1 = y
+  _maggieF2 = z
 
   ASSEM
     machine 68040
     movem.l d0-d1/a0-a1/a6,-(sp)
     fmovem.x fp2,-(sp)
-    move.l  _modv__MAGD0,d0
-    fmove.s _modv__MAGF0,fp0
-    fmove.s _modv__MAGF1,fp1
-    fmove.s _modv__MAGF2,fp2
-    move.l  _modv__MAGBASE,a6
+    move.l  _modv__MAGGIED0,d0
+    fmove.s _modv__MAGGIEF0,fp0
+    fmove.s _modv__MAGGIEF1,fp1
+    fmove.s _modv__MAGGIEF2,fp2
+    move.l  _modv__MAGGIEBASE,a6
     jsr     -258(a6)
     fmovem.x (sp)+,fp2
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 END SUB
 
-SUB magSetLightDirection(LONGINT light, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
-  SHARED _magBase, _magD0, _magF0, _magF1, _magF2
+SUB MaggieSetLightDirection(LONGINT light, SINGLE x, SINGLE y, SINGLE z) EXTERNAL
+  SHARED _maggieBase, _maggieD0, _maggieF0, _maggieF1, _maggieF2
 
-  IF _magBase = 0 THEN EXIT SUB
+  IF _maggieBase = 0 THEN EXIT SUB
 
-  _magD0 = light
-  _magF0 = x
-  _magF1 = y
-  _magF2 = z
+  _maggieD0 = light
+  _maggieF0 = x
+  _maggieF1 = y
+  _maggieF2 = z
 
   ASSEM
     machine 68040
     movem.l d0-d1/a0-a1/a6,-(sp)
     fmovem.x fp2,-(sp)
-    move.l  _modv__MAGD0,d0
-    fmove.s _modv__MAGF0,fp0
-    fmove.s _modv__MAGF1,fp1
-    fmove.s _modv__MAGF2,fp2
-    move.l  _modv__MAGBASE,a6
+    move.l  _modv__MAGGIED0,d0
+    fmove.s _modv__MAGGIEF0,fp0
+    fmove.s _modv__MAGGIEF1,fp1
+    fmove.s _modv__MAGGIEF2,fp2
+    move.l  _modv__MAGGIEBASE,a6
     jsr     -264(a6)
     fmovem.x (sp)+,fp2
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 END SUB
 
-SUB magSetLightCone(LONGINT light, SINGLE phi) EXTERNAL
-  SHARED _magBase, _magD0, _magF0
+SUB MaggieSetLightCone(LONGINT light, SINGLE phi) EXTERNAL
+  SHARED _maggieBase, _maggieD0, _maggieF0
 
-  IF _magBase = 0 THEN EXIT SUB
+  IF _maggieBase = 0 THEN EXIT SUB
 
-  _magD0 = light
-  _magF0 = phi
+  _maggieD0 = light
+  _maggieF0 = phi
 
   ASSEM
     machine 68040
     movem.l d0-d1/a0-a1/a6,-(sp)
-    move.l  _modv__MAGD0,d0
-    fmove.s _modv__MAGF0,fp0
-    move.l  _modv__MAGBASE,a6
+    move.l  _modv__MAGGIED0,d0
+    fmove.s _modv__MAGGIEF0,fp0
+    move.l  _modv__MAGGIEBASE,a6
     jsr     -270(a6)
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 END SUB
 
-SUB magSetLightAttenuation(LONGINT light, SINGLE attenuation) EXTERNAL
-  SHARED _magBase, _magD0, _magF0
+SUB MaggieSetLightAttenuation(LONGINT light, SINGLE attenuation) EXTERNAL
+  SHARED _maggieBase, _maggieD0, _maggieF0
 
-  IF _magBase = 0 THEN EXIT SUB
+  IF _maggieBase = 0 THEN EXIT SUB
 
-  _magD0 = light
-  _magF0 = attenuation
+  _maggieD0 = light
+  _maggieF0 = attenuation
 
   ASSEM
     machine 68040
     movem.l d0-d1/a0-a1/a6,-(sp)
-    move.l  _modv__MAGD0,d0
-    fmove.s _modv__MAGF0,fp0
-    move.l  _modv__MAGBASE,a6
+    move.l  _modv__MAGGIED0,d0
+    fmove.s _modv__MAGGIEF0,fp0
+    move.l  _modv__MAGGIEBASE,a6
     jsr     -276(a6)
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 END SUB
 
-SUB magDrawSprites(LONGINT startVtx, LONGINT nSprites, SINGLE spriteSize) EXTERNAL
-  SHARED _magBase, _magD0, _magD1, _magF0
+SUB MaggieDrawSprites(LONGINT startVtx, LONGINT nSprites, SINGLE spriteSize) EXTERNAL
+  SHARED _maggieBase, _maggieD0, _maggieD1, _maggieF0
 
-  IF _magBase = 0 THEN EXIT SUB
+  IF _maggieBase = 0 THEN EXIT SUB
 
-  _magD0 = startVtx
-  _magD1 = nSprites
-  _magF0 = spriteSize
+  _maggieD0 = startVtx
+  _maggieD1 = nSprites
+  _maggieF0 = spriteSize
 
   ASSEM
     machine 68040
     movem.l d0-d1/a0-a1/a6,-(sp)
-    move.l  _modv__MAGD0,d0
-    move.l  _modv__MAGD1,d1
-    fmove.s _modv__MAGF0,fp0
-    move.l  _modv__MAGBASE,a6
+    move.l  _modv__MAGGIED0,d0
+    move.l  _modv__MAGGIED1,d1
+    fmove.s _modv__MAGGIEF0,fp0
+    move.l  _modv__MAGGIEBASE,a6
     jsr     -306(a6)
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
 END SUB
 
-SUB magDrawSpritesUP(ADDRESS vtx, LONGINT nSprites, SINGLE spriteSize) EXTERNAL
-  SHARED _magBase, _magA0, _magD0, _magF0
+SUB MaggieDrawSpritesUP(ADDRESS vtx, LONGINT nSprites, SINGLE spriteSize) EXTERNAL
+  SHARED _maggieBase, _maggieA0, _maggieD0, _maggieF0
 
-  IF _magBase = 0 THEN EXIT SUB
+  IF _maggieBase = 0 THEN EXIT SUB
 
-  _magA0 = vtx
-  _magD0 = nSprites
-  _magF0 = spriteSize
+  _maggieA0 = vtx
+  _maggieD0 = nSprites
+  _maggieF0 = spriteSize
 
   ASSEM
     machine 68040
     movem.l d0-d1/a0-a1/a6,-(sp)
-    move.l  _modv__MAGA0,a0
-    move.l  _modv__MAGD0,d0
-    fmove.s _modv__MAGF0,fp0
-    move.l  _modv__MAGBASE,a6
+    move.l  _modv__MAGGIEA0,a0
+    move.l  _modv__MAGGIED0,d0
+    fmove.s _modv__MAGGIEF0,fp0
+    move.l  _modv__MAGGIEBASE,a6
     jsr     -312(a6)
     movem.l (sp)+,d0-d1/a0-a1/a6
   END ASSEM
@@ -345,7 +345,7 @@ END SUB
 {* A matrix is 16 SINGLEs, row i column j at index i*4+j: a
    DECLARE STRUCT MaggieMat4 variable, or the address of a 16 element
    SINGLE array. These follow maggie.library's maggie_vec.h, so the
-   results are what magSetWorldMatrix and friends expect. They need no
+   results are what MaggieSetWorldMatrix and friends expect. They need no
    MaggieOpen. *}
 
 SUB MaggieMatIdentity(ADDRESS res) EXTERNAL

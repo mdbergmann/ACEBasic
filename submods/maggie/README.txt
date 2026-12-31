@@ -36,8 +36,8 @@ shipped in SAGADriver 3.4) and ACE 3.0.1: test_maggie passes with 58
 assertions. In a 320x240 window maggie_cube runs at about 140 frames
 per second and maggie_depth at about 110.
 
-Not run yet: 16 bit targets, magScissor, the UP triangle and polygon
-calls, magDrawSprites, magTexCoord3, the single attribute uploads,
+Not run yet: 16 bit targets, MaggieScissor, the UP triangle and polygon
+calls, MaggieDrawSprites, MaggieTexCoord3, the single attribute uploads,
 mipmaps and blend modes.
 
 
@@ -47,14 +47,14 @@ Known issues with maggie.library 1.30
 These are in the library, not in the binding. The upstream source has
 fixes for all of them in later versions.
 
-  - Immediate mode (magBegin/magVertex/magEnd) draws nearly black: the
+  - Immediate mode (MaggieBegin/MaggieVertex/MaggieEnd) draws nearly black: the
     vertex intensity is stored with 8 instead of 16 bits.
   - In some runs a texture is sampled with a zigzag, every other row of
     4x4 blocks shifted. It depends on where the library's texture
     memory lands, so it changes from run to run of the same program.
   - Handles and texture sizes are not range-checked. Only pass handles
     the library returned and texture sizes 5 to 10.
-  - magUploadVertexBuffer rewrites the vertex data it is given.
+  - MaggieUploadVertexBuffer rewrites the vertex data it is given.
 
 
 Usage
@@ -69,17 +69,17 @@ Usage
   END IF
   LIBRARY "maggie.library"
 
-  vBuf% = magAllocateVertexBuffer(3)
-  magUploadVertexBuffer(vBuf%, vtxMem, 0, 3)
+  vBuf% = MaggieAllocateVertexBuffer(3)
+  MaggieUploadVertexBuffer(vBuf%, vtxMem, 0, 3)
   ...
-  magBeginScene
-  magSetScreenMemory(frameAddr, 640, 480)
-  magSetLightPosition(0, 0.0, 10.0, -5.0)
-  magSetVertexBuffer(vBuf%)
-  magDrawTriangles(0, 3)
-  magEndScene
+  MaggieBeginScene
+  MaggieSetScreenMemory(frameAddr, 640, 480)
+  MaggieSetLightPosition(0, 0.0, 10.0, -5.0)
+  MaggieSetVertexBuffer(vBuf%)
+  MaggieDrawTriangles(0, 3)
+  MaggieEndScene
   ...
-  magFreeVertexBuffer(vBuf%)
+  MaggieFreeVertexBuffer(vBuf%)
   LIBRARY CLOSE "maggie.library"
   MaggieClose
 
@@ -87,17 +87,17 @@ Two opens are needed because there are two kinds of call:
 
   - LIBRARY "maggie.library" serves the 43 functions declared with
     DECLARE FUNCTION. It exits the program if the library is missing.
-  - MaggieOpen serves the 10 SUBs in maggie.o (magVertex, magNormal,
-    magTexCoord, magTexCoord3, magSetLightPosition,
-    magSetLightDirection, magSetLightCone, magSetLightAttenuation,
-    magDrawSprites, magDrawSpritesUP). It returns 0 if the library is
+  - MaggieOpen serves the 10 SUBs in maggie.o (MaggieVertex, MaggieNormal,
+    MaggieTexCoord, MaggieTexCoord3, MaggieSetLightPosition,
+    MaggieSetLightDirection, MaggieSetLightCone, MaggieSetLightAttenuation,
+    MaggieDrawSprites, MaggieDrawSpritesUP). It returns 0 if the library is
     missing, so call it first as the availability check. A SUB called
     without MaggieOpen does nothing.
 
 Matrices
 --------
 
-magSetWorldMatrix, magSetViewMatrix and magSetPerspectiveMatrix take
+MaggieSetWorldMatrix, MaggieSetViewMatrix and MaggieSetPerspectiveMatrix take
 the address of 16 SINGLEs. The module has helpers that fill them:
 
   DECLARE STRUCT MaggieMat4 world
@@ -109,8 +109,8 @@ the address of 16 SINGLEs. The module has helpers that fill them:
   MaggieMatTranslate(move, 0.0, 0.0, 4.0)
   MaggieMatMul(world, move, rot)               ' rotate, then move
   MaggieMatPerspective(proj, 60.0, 240.0 / 320.0, 0.1, 50.0)
-  magSetWorldMatrix(world)
-  magSetPerspectiveMatrix(proj)
+  MaggieSetWorldMatrix(world)
+  MaggieSetPerspectiveMatrix(proj)
 
   MaggieMatIdentity(m)
   MaggieMatRotateX(m, angle), MaggieMatRotateY, MaggieMatRotateZ
@@ -128,7 +128,7 @@ Notes
 -----
 
 Functions without parameters are called without parentheses
-(magBeginScene, magEndScene, magBegin, magEnd, magGetDepthBuffer).
+(MaggieBeginScene, MaggieEndScene, MaggieBegin, MaggieEnd, MaggieGetDepthBuffer).
 
 The SUBs pass their parameters through module variables and are not
 reentrant: call them from one task only.
@@ -144,10 +144,20 @@ Regenerating the bmap
 maggie_lib.fd is the unmodified fd/maggie.fd from MaggieLibrary. On the
 host, from the repository root:
 
-  ruby utils/fd2bmap/fd2bmap.rb submods/maggie/maggie_lib.fd bmaps/maggie.bmap
+  ruby utils/fd2bmap/fd2bmap.rb --prefix mag=Maggie \
+       submods/maggie/maggie_lib.fd bmaps/maggie.bmap
 
 The Amiga-side fd2bmap stops at the FPU-register entries; the Ruby
 version skips them and keeps the offsets of the following functions.
+
+
+Names
+-----
+
+Everything in the binding is prefixed "Maggie" (constants: "MAGGIE_").
+The library's own names use "mag" and "MAG_": its magBeginScene is
+MaggieBeginScene here, its MAG_DRAWMODE_32BIT is MAGGIE_DRAWMODE_32BIT.
+Keep that in mind when reading the library's documentation or samples.
 
 
 License

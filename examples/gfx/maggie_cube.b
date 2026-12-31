@@ -86,7 +86,7 @@ DATA  1, 1,-1,  1, 0, 0,  1,0
 DATA  1, 1, 1,  1, 0, 0,  0,0
 DATA  1,-1, 1,  1, 0, 0,  0,1
 
-{* --- Six quads, separated by MAG_POLY_END (-1) --- *}
+{* --- Six quads, separated by MAGGIE_POLY_END (-1) --- *}
 DATA  0, 1, 2, 3,-1
 DATA  4, 5, 6, 7,-1
 DATA  8, 9,10,11,-1
@@ -130,10 +130,10 @@ sp->x = 1.8 : sp->y = -1.2 : sp->z = 0.0 : sp->colour = &H00FFFFFF
 sp = sprMem + SIZEOF(MaggieSpriteVertex)
 sp->x = 1.8 : sp->y = 1.2 : sp->z = 0.0 : sp->colour = &H00FFFFFF
 
-vBuf% = magAllocateVertexBuffer(NVERTS)
-iBuf% = magAllocateIndexBuffer(NINDX)
-magUploadVertexBuffer(vBuf%, vtxMem, 0, NVERTS)
-magUploadIndexBuffer(iBuf%, VARPTR(idx%(0)), 0, NINDX)
+vBuf% = MaggieAllocateVertexBuffer(NVERTS)
+iBuf% = MaggieAllocateIndexBuffer(NINDX)
+MaggieUploadVertexBuffer(vBuf%, vtxMem, 0, NVERTS)
+MaggieUploadIndexBuffer(iBuf%, VARPTR(idx%(0)), 0, NINDX)
 
 {* --- 64x64 RGB checker texture. The library compresses it. --- *}
 texMem = ALLOC(64& * 64& * 3&)
@@ -148,8 +148,8 @@ FOR ty = 0 TO 63
     p = p + 3
   NEXT
 NEXT
-tex% = magAllocateTexture(TEXLOG2)
-magUploadTexture(tex%, TEXLOG2, texMem, MAG_TEXFMT_RGB)
+tex% = MaggieAllocateTexture(TEXLOG2)
+MaggieUploadTexture(tex%, TEXLOG2, texMem, MAGGIE_TEXFMT_RGB)
 
 {* --- Static matrices --- *}
 MaggieMatIdentity(ident)
@@ -181,45 +181,45 @@ WHILE running%
   MaggieMatRotateY(yRot, yAngle)
   MaggieMatMul(world, xRot, yRot)
 
-  magBeginScene
-  magSetDrawMode(MAG_DRAWMODE_32BIT OR MAG_DRAWMODE_BILINEAR OR MAG_DRAWMODE_LIGHTING)
-  magSetScreenMemory(frameMem, XRES, YRES)
+  MaggieBeginScene
+  MaggieSetDrawMode(MAGGIE_DRAWMODE_32BIT OR MAGGIE_DRAWMODE_BILINEAR OR MAGGIE_DRAWMODE_LIGHTING)
+  MaggieSetScreenMemory(frameMem, XRES, YRES)
   {* Not black, so the triangle shows even when it is drawn black *}
-  magClearColour(&H00203050)
-  magClear(MAG_CLEAR_COLOUR)
+  MaggieClearColour(&H00203050)
+  MaggieClear(MAGGIE_CLEAR_COLOUR)
 
-  magSetWorldMatrix(world)
-  magSetViewMatrix(view)
-  magSetPerspectiveMatrix(proj)
+  MaggieSetWorldMatrix(world)
+  MaggieSetViewMatrix(view)
+  MaggieSetPerspectiveMatrix(proj)
 
   {* One point light in front of the cube, plus a little ambient *}
-  magSetLightPosition(0, 0.0, 0.0, -10.0)
-  magSetLightDirection(0, 0.0, 0.0, 1.0)
-  magSetLightColour(0, &H00FFFFFF)
-  magSetLightAttenuation(0, 90.0)
-  magSetLightType(0, MAG_LIGHT_POINT)
-  magSetLightColour(1, &H00101010)
-  magSetLightType(1, MAG_LIGHT_AMBIENT)
+  MaggieSetLightPosition(0, 0.0, 0.0, -10.0)
+  MaggieSetLightDirection(0, 0.0, 0.0, 1.0)
+  MaggieSetLightColour(0, &H00FFFFFF)
+  MaggieSetLightAttenuation(0, 90.0)
+  MaggieSetLightType(0, MAGGIE_LIGHT_POINT)
+  MaggieSetLightColour(1, &H00101010)
+  MaggieSetLightType(1, MAGGIE_LIGHT_AMBIENT)
 
-  magSetTexture(0, tex%)
-  magSetVertexBuffer(vBuf%)
-  magSetIndexBuffer(iBuf%)
-  magDrawIndexedPolygons(0, NVERTS, 0, NINDX)
+  MaggieSetTexture(0, tex%)
+  MaggieSetVertexBuffer(vBuf%)
+  MaggieSetIndexBuffer(iBuf%)
+  MaggieDrawIndexedPolygons(0, NVERTS, 0, NINDX)
 
   {* Immediate mode: one triangle in the corner, not rotating.
      Negative y is up. Triangles are culled by winding order. *}
-  magSetWorldMatrix(ident)
-  magBegin
-  magColour(&H00FFFFFF)
-  magNormal(0.0, 0.0, -1.0)
-  magTexCoord(0, 0.0, 0.0) : magVertex(-2.2, -1.6, 0.0)
-  magTexCoord(0, 0.0, 1.0) : magVertex(-2.2, -1.0, 0.0)
-  magTexCoord(0, 1.0, 1.0) : magVertex(-1.6, -1.0, 0.0)
-  magEnd
+  MaggieSetWorldMatrix(ident)
+  MaggieBegin
+  MaggieColour(&H00FFFFFF)
+  MaggieNormal(0.0, 0.0, -1.0)
+  MaggieTexCoord(0, 0.0, 0.0) : MaggieVertex(-2.2, -1.6, 0.0)
+  MaggieTexCoord(0, 0.0, 1.0) : MaggieVertex(-2.2, -1.0, 0.0)
+  MaggieTexCoord(0, 1.0, 1.0) : MaggieVertex(-1.6, -1.0, 0.0)
+  MaggieEnd
 
   {* Two sprites (camera-facing quads) on the right *}
-  magDrawSpritesUP(sprMem, 2, 0.6)
-  magEndScene
+  MaggieDrawSpritesUP(sprMem, 2, 0.6)
+  MaggieEndScene
 
   WritePixelArray(frameMem, 0, 0, CLNG(XRES) * 4&, rp, borderLeft, borderTop, ~
                   XRES, YRES, RECTFMT_ARGB)
@@ -235,9 +235,9 @@ WEND
 
 t1 = TIMER
 
-magFreeTexture(tex%)
-magFreeIndexBuffer(iBuf%)
-magFreeVertexBuffer(vBuf%)
+MaggieFreeTexture(tex%)
+MaggieFreeIndexBuffer(iBuf%)
+MaggieFreeVertexBuffer(vBuf%)
 
 WINDOW CLOSE 1
 LIBRARY CLOSE "cybergraphics.library"
