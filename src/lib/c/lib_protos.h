@@ -3,7 +3,7 @@
 ** without pulling in heavy system headers.
 **
 ** Copyright (C) 2026 Manfred Bergmann
-** License: GPLv2+
+** Licensed under the Apache License, Version 2.0. See the LICENSE file.
 */
 
 #ifndef LIB_PROTOS_H

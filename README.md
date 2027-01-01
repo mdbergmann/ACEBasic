@@ -2,7 +2,7 @@
 
 ACE is a complete BASIC compiler for the Amiga computer platform. It compiles BASIC source code into native Amiga executables by generating Motorola 68000/68020 assembly code, bridging BASIC's ease of use with compiled performance.
 
-Originally released under the GNU General Public License (GPL v2) in 1998. Current version: **3.1.0**
+Originally released by David Benn under the GNU General Public License (GPL v2) in 1998, now licensed under the [Apache License 2.0](LICENSE) with his permission. Current version: **3.1.0**
 
 ## Quick Example
 
@@ -493,7 +493,11 @@ Binding for `maggie.library`, the 3D library for the Vampire's Maggie texture ma
 
 ## License
 
-This project is licensed under the GNU General Public License v2. See the license file for details.
+The ACE compiler and runtime libraries are licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
+
+ACE was originally released by David Benn in 1998 under the GNU General Public License (version 2 or later). David Benn has granted permission to change the license to Apache 2.0.
+
+Some parts keep their own terms, among them `examples/reqed` and `utils/ab2ascii-1.3`. See [NOTICE](NOTICE).
 
 ## History
 

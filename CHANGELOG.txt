@@ -4,6 +4,25 @@
 v3.1.0 (2026-12-31)
 -------------------
 
+License Change:
+
+  - The ACE compiler and runtime libraries are now licensed under the
+    Apache License 2.0. ACE was originally released by David Benn in
+    1998 under the GNU General Public License (version 2 or later). He
+    has granted permission to change the license. See LICENSE, and
+    NOTICE for the parts that keep their own terms.
+
+  - src/lib/asm/lmath.s (32-bit multiply, divide and remainder for the
+    68000) rewritten from scratch. It replaces code derived from Sozobon
+    C, which had its own license terms.
+    The new routines preserve all registers except d0 and d1. This fixes
+    wrong indexing and crashes with multi-dimensional variable-sized
+    arrays (DIM arr(a, b, c)). It also fixes an endless loop in ldivu and
+    lremu for divisors of 2^31 and above with a larger dividend.
+
+  - The json, iff and turtle submodules now have a LICENSE file (Apache
+    License 2.0). ilbm.library in submods/iff keeps its own terms.
+
 New Features:
 
   - Maggie 3D Submodule (submods/maggie/): binding for maggie.library,

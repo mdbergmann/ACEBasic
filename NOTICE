@@ -1,0 +1,42 @@
+ACE - Amiga BASIC Compiler
+Copyright 1998 David Benn
+Copyright 2025, 2026 Manfred Bergmann
+
+The ACE compiler (src/ace) and the ACE runtime libraries (src/lib) are
+licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+
+Origin and change of license
+----------------------------
+
+ACE was originally written by David Benn between 1991 and 1996. He
+released it as open source in October 1998 under the GNU General Public
+License, version 2 or (at your option) any later version.
+
+David Benn has granted Manfred Bergmann permission to change the license
+of ACE from the GNU General Public License to the Apache License,
+Version 2.0.
+
+Copies of ACE that were released under the GNU General Public License
+remain available under that license. David Benn's 1998 release notes are
+in docs/HISTORY-1998-Release.txt.
+
+
+Parts under other terms
+-----------------------
+
+The change of license does not cover the following parts. They keep their
+own copyright notices and terms:
+
+- utils/ab2ascii-1.3 is under the GNU General Public License. See the
+  COPYING file there.
+
+- examples/reqed/source/reqed.b is under the GNU General Public License,
+  version 2 or later, as stated in the file. The license text is in
+  examples/reqed/GPL-2.html.
+
+- submods/iff/ilbm.library is Jeff Glatt's freeware ILBM library. It is not
+  covered by the license of the iff submodule.
+
+- Submodules in submods/ that have their own license file are under the
+  terms of that file.

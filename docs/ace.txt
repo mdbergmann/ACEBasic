@@ -193,6 +193,12 @@ vasm and vlink are used to assemble and link the code produced by ACE.
  
 The complete ACE package may be freely distributed.
  
+The ACE compiler and runtime libraries are licensed under the Apache 
+License, Version 2.0 (see the LICENSE file). ACE was originally released 
+by David Benn in 1998 under the GNU General Public License. He has granted 
+permission to change the license. See the NOTICE file for details and for 
+the parts that keep their own terms.
+ 
  
 Who is it for?
 --------------
