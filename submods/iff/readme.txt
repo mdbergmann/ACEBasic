@@ -22,6 +22,7 @@ Files
   iff.b              Submodule source
   iff.o              Compiled module (compile with: bas -m iff)
   ilbm.library       Jeff Glatt's freeware ILBM library (6924 bytes)
+  LICENSE            Apache License 2.0 (does not cover ilbm.library)
   include/submods/iff.h   Header with DECLARE SUBs and error constants
   test_iff_info.b    Test: open IFF file and query dimensions
   test_iff_display.b Test: display an IFF picture (visual)
