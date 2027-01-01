@@ -4,6 +4,16 @@
 v3.1.0 (2026-12-31)
 -------------------
 
+Runtime Library:
+
+  - src/lib/asm/lmath.s (32-bit multiply, divide and remainder for the
+    68000) rewritten from scratch. It replaces code derived from Sozobon
+    C, which had its own license terms.
+    The new routines preserve all registers except d0 and d1. This fixes
+    wrong indexing and crashes with multi-dimensional variable-sized
+    arrays (DIM arr(a, b, c)). It also fixes an endless loop in ldivu and
+    lremu for divisors of 2^31 and above with a larger dividend.
+
 New Features:
 
   - Maggie 3D Submodule (submods/maggie/): binding for maggie.library,
